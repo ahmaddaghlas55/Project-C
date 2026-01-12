@@ -46,5 +46,4 @@ project-c-hand
    └─ src
 
 ```
->>>>>>> f778f3e (first commit)
 
