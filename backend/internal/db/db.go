@@ -1,29 +1,32 @@
 package db
 
 import (
-    "context"
-    "github.com/jackc/pgx/v5/pgxpool"
-    "time"
+	"context"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 var Pool *pgxpool.Pool
 
+//CRUD = Create, Read, Update, Delete
+
 func Connect() error {
-    dsn := "postgres://ahmadd:ahmad123@127.0.0.1:5432/projectchand"
-    ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-    defer cancel()
+	dsn := "postgres://ahmadd:ahmad123@127.0.0.1:5432/projectchand"
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
 
-    var err error
-    Pool, err = pgxpool.New(ctx, dsn)
-    if err != nil {
-        return err
-    }
+	var err error
+	Pool, err = pgxpool.New(ctx, dsn)
+	if err != nil {
+		return err
+	}
 
-    return Pool.Ping(ctx)
+	return Pool.Ping(ctx)
 }
 
 func Close() {
-    if Pool != nil {
-        Pool.Close()
-    }
+	if Pool != nil {
+		Pool.Close()
+	}
 }

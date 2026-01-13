@@ -6,7 +6,9 @@ import (
 	"projectchand/internal/models"
 )
 
-// TODO (create CRUD functions)
+// TODOcreate CRUD
+////CRUD = Create, Read, Update, Delete
+
 // Temporary - remove these lines when you add real functions
 var _ = context.Background
 var _ = fmt.Println
