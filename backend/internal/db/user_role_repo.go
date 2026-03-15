@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"projectchand/internal/models"
 )
 
 // ========================================
@@ -136,6 +137,35 @@ func GetUserByRole(roleID int) ([]int, error) {
 		userIDs = append(userIDs, userID)
 	}
 	return userIDs, nil
+}
+
+// GetUserRoles returns all roles (with details) assigned to a user.
+// Returns the actual Role objects, not just IDs.
+func GetUserRoles(userID int) ([]models.Role, error) {
+	ctx := context.Background()
+	query := `
+		SELECT r.id, r.name 
+		FROM role r
+		INNER JOIN user_role ur ON r.id = ur.role_id
+		WHERE ur.user_id = $1
+		ORDER BY r.id
+	`
+
+	rows, err := Pool.Query(ctx, query, userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get user roles: %v", err)
+	}
+	defer rows.Close()
+
+	var roles []models.Role
+	for rows.Next() {
+		var role models.Role
+		if err := rows.Scan(&role.ID, &role.Name); err != nil {
+			return nil, err
+		}
+		roles = append(roles, role)
+	}
+	return roles, nil
 }
 
 //========================================

@@ -3,8 +3,29 @@ package db
 import (
 	"context"
 	"fmt"
+	"log"
 	"projectchand/internal/models"
 )
+
+//===============================================
+// CREATE - CREATE ROLE
+//===============================================
+
+// CreateRole creates a new role in the database.
+func CreateRole(r *models.Role) error {
+	ctx := context.Background()
+	query := `INSERT INTO role (name) VALUES ($1) RETURNING id`
+	
+	log.Printf("Creating role: %s", r.Name)
+	err := Pool.QueryRow(ctx, query, r.Name).Scan(&r.ID)
+	if err != nil {
+		log.Printf("Failed to create role: %v", err)
+		return fmt.Errorf("failed to create role: %w", err)
+	}
+	
+	log.Printf("Role created successfully with ID: %d", r.ID)
+	return nil
+}
 
 //===============================================
 // READ - GET ROLE BY ID

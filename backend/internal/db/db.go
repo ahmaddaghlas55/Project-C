@@ -12,7 +12,7 @@ var Pool *pgxpool.Pool
 //CRUD = Create, Read, Update, Delete
 
 func Connect() error {
-	dsn := "postgres://ahmadd:ahmad123@127.0.0.1:5432/projectchand"
+	dsn := "postgres://ahmadd:ahmad123@192.168.1.13:5432/projectchand"
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 

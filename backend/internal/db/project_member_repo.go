@@ -16,7 +16,7 @@ import (
 // The addedBy parameter is the user ID of who is adding this member (for audit trail).
 // Default permission is 'viewer' if not specified.
 // Returns an error if the user is already a member.
-func AddMemberToProject(projectId int, userID int, premission string, addedby int) error {
+func AddMemberToProject(projectId int, userID int, permission string, addedby int) error {
 	ctx := context.Background()
 
 	//validate permission
@@ -26,19 +26,19 @@ func AddMemberToProject(projectId int, userID int, premission string, addedby in
 		models.PermissionViewer: true,
 	}
 
-	if !validatepermissions[premission] {
-		return fmt.Errorf("invaled permission: %s", premission)
+	if !validatepermissions[permission] {
+		return fmt.Errorf("invaled permission: %s", permission)
 	}
 
 	query := `
-	INSERT INTO project_members (project_id,user_id,premission,added_by)
+	INSERT INTO project_members (project_id,user_id,permission,added_by)
 	VALUES ($1,$2,$3,$4)
 	`
-	_, err := Pool.Exec(ctx, query, projectId, userID, premission, addedby)
+	_, err := Pool.Exec(ctx, query, projectId, userID, permission, addedby)
 	if err != nil {
 		return fmt.Errorf("failed to add member: %v", err)
 	}
-	log.Printf("User %d added to project %d with premission '%s'by user %d", userID, projectId, premission, addedby)
+	log.Printf("User %d added to project %d with permission '%s'by user %d", userID, projectId, permission, addedby)
 	return nil
 
 }
@@ -54,7 +54,7 @@ func GetProjectMembers(projectID int) ([]models.ProjectMember, error) {
 	ctx := context.Background()
 
 	query := `
-		SELECT project_id, user_id,premission,added_by,added_at
+		SELECT project_id, user_id,permission,added_by,added_at
 		FROM project_members 
 		WHERE project_id = $1
 		ORDER BY added_at ASC
@@ -159,9 +159,9 @@ func GetUserProject(userID int) ([]int, error) {
 	ctx := context.Background()
 	query := `
 		SELECT project_id
-		FROM project_member 
+		FROM project_members 
 		WHERE user_id = $1 
-		ORDERD BY added_at DESC
+		ORDER BY added_at DESC
 	`
 	rows, err := Pool.Query(ctx, query, userID)
 	if err != nil {
@@ -242,13 +242,13 @@ func CanEdit(projectID int, userID int) (bool, error) {
 		return true, nil
 	}
 
-	//check member premission
-	premission, err := GetMemberPremission(projectID, userID)
+	//check member permission
+	permission, err := GetMemberPremission(projectID, userID)
 
 	if err != nil {
 		return false, err // not a member
 	}
-	return premission == models.PermissionEditor || premission == models.PermissionOwner, nil
+	return permission == models.PermissionEditor || permission == models.PermissionOwner, nil
 }
 
 // CanView checks if a user can view a project.
@@ -263,7 +263,7 @@ func CanVeiw(projectID int, userID int) (bool, error) {
 		return true, nil
 	}
 
-	//check if member (any premission)
+	//check if member (any permission)
 	isMember, err := IsMember(projectID, userID)
 	return isMember, err
 
@@ -279,24 +279,24 @@ func CanVeiw(projectID int, userID int) (bool, error) {
 //
 // Only the project owner should be able to do this.
 // Returns an error if the user is not a member.
-func UpdateMemberPeemission(projectID int, userID int, newPremission string) error {
+func UpdateMemberPeemission(projectID int, userID int, newPermission string) error {
 	ctx := context.Background()
 	validatePermissions := map[string]bool{
 		models.PermissionOwner:  true,
 		models.PermissionEditor: true,
 		models.PermissionViewer: true,
 	}
-	if !validatePermissions[newPremission] {
-		return fmt.Errorf("invaled Premission: %s", newPremission)
+	if !validatePermissions[newPermission] {
+		return fmt.Errorf("invaled Permission: %s", newPermission)
 	}
 	query := `
 		UPDATE project_members 
-		SET premission = $1 
+		SET permission = $1 
 		WHERE project_id = $2 AND user_id = $3
 	`
-	result, err := Pool.Exec(ctx, query, newPremission, projectID, userID)
+	result, err := Pool.Exec(ctx, query, newPermission, projectID, userID)
 	if err != nil {
-		return fmt.Errorf("failed to update premission: %v", err)
+		return fmt.Errorf("failed to update permission: %v", err)
 	}
 	RowsAffected := result.RowsAffected()
 	userName, err2 := GetUserByID(userID)
@@ -309,7 +309,7 @@ func UpdateMemberPeemission(projectID int, userID int, newPremission string) err
 	if RowsAffected == 0 {
 		return fmt.Errorf("user is not a member of this project: %d %s", userID, userName.DisplayName)
 	}
-	log.Printf("user %d '%s' premission updated to '%s'in project %d", userID, userName.DisplayName, newPremission, projectID)
+	log.Printf("user %d '%s' permission updated to '%s'in project %d", userID, userName.DisplayName, newPermission, projectID)
 	return nil
 }
 
@@ -340,4 +340,14 @@ func RemoveMemberFromProject(projectID int, userID int) error {
 
 	log.Printf("User %d removed from project %d", userID, projectID)
 	return nil
+}
+
+// RemoveProjectMember is an alias for RemoveMemberFromProject
+func RemoveProjectMember(projectID int, userID int) error {
+	return RemoveMemberFromProject(projectID, userID)
+}
+
+// UpdateProjectMemberPermission is an alias for UpdateMemberPeemission
+func UpdateProjectMemberPermission(projectID int, userID int, permission string) error {
+	return UpdateMemberPeemission(projectID, userID, permission)
 }

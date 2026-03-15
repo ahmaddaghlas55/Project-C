@@ -56,12 +56,12 @@ func GetIcByID(ID int) (*models.ICS, error) {
 	ic := &models.ICS{}
 
 	query := `
-		SELECT id,owner,description,family,ic_number,pin_count,
+		SELECT id,owner,name,description,family,ic_number,pin_count,
 		logic_code,syntax_valid,verification_status,shape
 		from ics 
 		where id = $1
 	`
-	err := Pool.QueryRow(ctx, query, ID).Scan(&ic.ID, &ic.Owner, &ic.Description, &ic.Family,
+	err := Pool.QueryRow(ctx, query, ID).Scan(&ic.ID, &ic.Owner, &ic.Name, &ic.Description, &ic.Family,
 		&ic.IC_number, &ic.Pin_Count, &ic.Logic_code, &ic.Syntax_valid, &ic.VerificationStatus, &ic.Shape)
 
 	if err != nil {

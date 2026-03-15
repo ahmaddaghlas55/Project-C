@@ -18,8 +18,8 @@ func CreateProject(p *models.Project) error {
 	ctx := context.Background()
 
 	query := `
-		INSERT INTO projectes (owner , project_name , description,project_type,category,is_public)
-		VALUES ($1,$2,$3,$4,$5,$5)
+		INSERT INTO projects (owner , project_name , description,project_type,category,is_public)
+		VALUES ($1,$2,$3,$4,$5,$6)
 		RETURNING id, created_at , updated_at
 	`
 	log.Printf("Creating project : name %s,owner=%d,type=%s", p.ProjectName, p.Owner, p.ProjectType)
