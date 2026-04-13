@@ -9,7 +9,6 @@ import (
 
 // TODO (create CRUD functions)
 // Temporary - remove these lines when you add real functions
-
 // CreateIc creates a new IC in the database with the provided details.
 // The owner field must be set before calling this function.
 // Returns an error if the IC name already exists or database operation fails.
