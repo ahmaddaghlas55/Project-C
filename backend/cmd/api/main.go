@@ -11,6 +11,7 @@ import (
 	"projectchand/internal/db"
 	"projectchand/internal/middleware"
 	"projectchand/internal/models"
+	"projectchand/internal/service"
 
 	"github.com/gin-gonic/gin"
 )
@@ -331,17 +332,23 @@ func main() {
 
 	// Create IC
 	r.POST("/ics", authMiddleware, func(c *gin.Context) {
-		var ic models.ICS
-		if err := c.ShouldBindJSON(&ic); err != nil {
+		var req struct {
+			IC   models.ICS        `json:"ic"`
+			Pins []models.ICS_PiNS `json:"pins"`
+		}
+		if err := c.ShouldBindJSON(&req); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		ic.Owner = c.GetInt("userID")
-		if err := db.CreateIc(c.Request.Context(), &ic); err != nil {
+		req.IC.Owner = c.GetInt("userID")
+		if err := service.CreateICWithPins(c.Request.Context(), &req.IC, req.Pins); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create IC"})
 			return
 		}
-		c.JSON(http.StatusCreated, ic)
+		c.JSON(http.StatusCreated, gin.H{
+			"ic":   req.IC,
+			"pins": req.Pins,
+		})
 	})
 
 	// Get IC by ID
@@ -454,7 +461,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		pin.ID_PINS = id
+		pin.ID = id
 		if err := db.UpdateICPin(c.Request.Context(), &pin); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update pin"})
 			return

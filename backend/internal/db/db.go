@@ -11,8 +11,6 @@ import (
 
 var Pool *pgxpool.Pool
 
-//CRUD = Create, Read, Update, Delete
-
 func Connect() error {
 	dsn := os.Getenv("DB_DSN")
 	if dsn == "" {
@@ -21,6 +19,7 @@ func Connect() error {
 	if dsn == "" {
 		return errors.New("database DSN is not configured")
 	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 

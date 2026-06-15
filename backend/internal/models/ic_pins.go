@@ -3,7 +3,7 @@ package models
 import "time"
 
 type ICS_PiNS struct {
-	ID_PINS    int       `json:"id_pins"`
+	ID         int       `json:"id"`
 	IC_ID      int       `json:"ic_id"`
 	Name       string    `json:"pin_name"`
 	Direction  string    `json:"direction"`
@@ -11,7 +11,6 @@ type ICS_PiNS struct {
 	Created_AT time.Time `json:"created_at"`
 }
 
-// Dirction constant
 const (
 	DirectionInput         = "input"
 	DirectionOutput        = "output"

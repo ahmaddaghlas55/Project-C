@@ -40,7 +40,7 @@ func CreatePinLayout(ctx context.Context, layout *models.ICPinLayout) error {
 	query := `
 		INSERT INTO ic_pin_layout (pin_id, x, y, side, side_index)
 		VALUES ($1, $2, $3, $4, $5)
-		RETURNING id
+		RETURNING id, created_at
 	`
 
 	log.Printf("Creating pin layout: pin_id=%d, side=%s, index=%d",
@@ -53,7 +53,7 @@ func CreatePinLayout(ctx context.Context, layout *models.ICPinLayout) error {
 		layout.Y,          // $3 - Y coordinate for rendering
 		layout.Side,       // $4 - Which side: top/bottom/left/right
 		layout.SideIndex). // $5 - Position on that side (1st, 2nd, 3rd...)
-		Scan(&layout.ID)
+		Scan(&layout.ID, &layout.CreatedAt)
 
 	if err != nil {
 		log.Printf("Database error: %v", err)
@@ -80,7 +80,7 @@ func CreatePinLayouts(ctx context.Context, layouts []models.ICPinLayout) error {
 	query := `
 		INSERT INTO ic_pin_layout (pin_id, x, y, side, side_index)
 		VALUES ($1, $2, $3, $4, $5)
-		RETURNING id
+		RETURNING id, created_at
 	`
 
 	for i := range layouts {
@@ -90,7 +90,7 @@ func CreatePinLayouts(ctx context.Context, layouts []models.ICPinLayout) error {
 			layouts[i].Y,
 			layouts[i].Side,
 			layouts[i].SideIndex).
-			Scan(&layouts[i].ID)
+			Scan(&layouts[i].ID, &layouts[i].CreatedAt)
 
 		if err != nil {
 			return fmt.Errorf("failed to create layout for pin %d: %w", layouts[i].PinID, err)
@@ -376,7 +376,7 @@ func GenerateDefaultLayout(ctx context.Context, icID int, chipWidth int, chipHei
 
 	for i, pin := range pins {
 		var layout models.ICPinLayout
-		layout.PinID = pin.ID_PINS
+		layout.PinID = pin.ID
 
 		if i < pinsPerSide {
 			layout.Side = models.SideLeft
