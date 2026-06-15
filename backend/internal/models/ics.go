@@ -13,9 +13,9 @@ type ICS struct {
 	Logic_code         string    `json:"logic_code"`
 	Syntax_valid       bool      `json:"syntax_valid"`
 	VerificationStatus string    `json:"verification_status"`
-	Verfied_AT         time.Time `json:"verfied_at"`
+	VerifiedAt         time.Time `json:"verified_at"`
 	Created_AT         time.Time `json:"created_at"`
-	Updated_AT         time.Time `json:"update_at"`
+	UpdatedAt          time.Time `json:"updated_at"`
 	Shape              string    `json:"shape"`
 }
 

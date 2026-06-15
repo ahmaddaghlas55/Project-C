@@ -12,7 +12,7 @@ func AdminMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		userID := c.GetInt("userID")
 
-		isAdmin, err := db.IsAdmin(userID)
+		isAdmin, err := db.IsAdmin(c.Request.Context(), userID)
 		if err != nil || !isAdmin {
 			c.JSON(403, gin.H{"error": "Admin access required"})
 			c.Abort()

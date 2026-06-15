@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+
 	"projectchand/internal/models"
 )
 
@@ -15,9 +16,7 @@ import (
 // Either ICID or ComponentProjectID must be set (but not both).
 // The ProjectID and InstanceLabel fields must be set before calling.
 // Returns an error if the instance already exists or database operation fails.
-func CreateInstance(inst *models.ProjectInstance) error {
-	ctx := context.Background()
-
+func CreateInstance(ctx context.Context, inst *models.ProjectInstance) error {
 	query := `
 		INSERT INTO project_instances (project_id, ic_id, component_project_id, 
 			instance_label, position_x, position_y, rotation)
@@ -29,18 +28,18 @@ func CreateInstance(inst *models.ProjectInstance) error {
 		inst.ProjectID, inst.InstanceLabel, inst.PositionX, inst.PositionY)
 
 	err := Pool.QueryRow(ctx, query,
-		inst.ProjectID,          // $1
-		inst.ICID,               // $2 - can be NULL
-		inst.ComponentProjectID, // $3 - can be NULL
-		inst.InstanceLabel,      // $4
-		inst.PositionX,          // $5
-		inst.PositionY,          // $6
-		inst.Rotation).          // $7
+		inst.ProjectID,
+		inst.ICID,
+		inst.ComponentProjectID,
+		inst.InstanceLabel,
+		inst.PositionX,
+		inst.PositionY,
+		inst.Rotation).
 		Scan(&inst.ID, &inst.CreatedAt)
 
 	if err != nil {
 		log.Printf("Database error: %v", err)
-		return fmt.Errorf("failed to create instance: %v", err)
+		return fmt.Errorf("failed to create instance: %w", err)
 	}
 
 	log.Printf("Instance created successfully with ID: %d at %s",
@@ -55,9 +54,7 @@ func CreateInstance(inst *models.ProjectInstance) error {
 // GetInstancesByProject retrieves all instances in a specific project.
 // Returns an empty slice if the project has no instances.
 // Results are ordered by creation date (oldest first).
-func GetInstancesByProject(projectID int) ([]models.ProjectInstance, error) {
-	ctx := context.Background()
-
+func GetInstancesByProject(ctx context.Context, projectID int) ([]models.ProjectInstance, error) {
 	query := `
 		SELECT id, project_id, ic_id, component_project_id, instance_label,
 			position_x, position_y, rotation, created_at
@@ -68,7 +65,7 @@ func GetInstancesByProject(projectID int) ([]models.ProjectInstance, error) {
 
 	rows, err := Pool.Query(ctx, query, projectID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get instances: %v", err)
+		return nil, fmt.Errorf("failed to get instances: %w", err)
 	}
 	defer rows.Close()
 
@@ -83,6 +80,9 @@ func GetInstancesByProject(projectID int) ([]models.ProjectInstance, error) {
 		}
 		instances = append(instances, inst)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate instances: %w", err)
+	}
 
 	return instances, nil
 }
@@ -93,8 +93,7 @@ func GetInstancesByProject(projectID int) ([]models.ProjectInstance, error) {
 
 // GetInstanceByID retrieves a single instance by its unique ID.
 // Returns nil and an error if no instance with the given ID exists.
-func GetInstanceByID(instanceID int) (*models.ProjectInstance, error) {
-	ctx := context.Background()
+func GetInstanceByID(ctx context.Context, instanceID int) (*models.ProjectInstance, error) {
 	inst := &models.ProjectInstance{}
 
 	query := `
@@ -110,7 +109,7 @@ func GetInstanceByID(instanceID int) (*models.ProjectInstance, error) {
 			&inst.PositionX, &inst.PositionY, &inst.Rotation, &inst.CreatedAt)
 
 	if err != nil {
-		return nil, fmt.Errorf("instance not found: %v", err)
+		return nil, fmt.Errorf("instance not found: %w", err)
 	}
 
 	return inst, nil
@@ -123,9 +122,7 @@ func GetInstanceByID(instanceID int) (*models.ProjectInstance, error) {
 // UpdateInstancePosition updates the position and rotation of an instance.
 // Used when user moves or rotates an instance on the canvas.
 // Returns an error if the instance is not found.
-func UpdateInstancePosition(instanceID int, x, y, rotation int) error {
-	ctx := context.Background()
-
+func UpdateInstancePosition(ctx context.Context, instanceID int, x, y, rotation int) error {
 	query := `
 		UPDATE project_instances
 		SET position_x = $1,
@@ -135,13 +132,13 @@ func UpdateInstancePosition(instanceID int, x, y, rotation int) error {
 	`
 
 	result, err := Pool.Exec(ctx, query,
-		x,          // $1
-		y,          // $2
-		rotation,   // $3
-		instanceID) // $4
+		x,
+		y,
+		rotation,
+		instanceID)
 
 	if err != nil {
-		return fmt.Errorf("failed to update instance position: %v", err)
+		return fmt.Errorf("failed to update instance position: %w", err)
 	}
 
 	rowsAffected := result.RowsAffected()
@@ -161,9 +158,7 @@ func UpdateInstancePosition(instanceID int, x, y, rotation int) error {
 // UpdateInstanceLabel updates the user-defined label of an instance.
 // Used when user renames an instance on the canvas.
 // Returns an error if the instance is not found.
-func UpdateInstanceLabel(instanceID int, label string) error {
-	ctx := context.Background()
-
+func UpdateInstanceLabel(ctx context.Context, instanceID int, label string) error {
 	query := `
 		UPDATE project_instances
 		SET instance_label = $1
@@ -171,11 +166,11 @@ func UpdateInstanceLabel(instanceID int, label string) error {
 	`
 
 	result, err := Pool.Exec(ctx, query,
-		label,      // $1
-		instanceID) // $2
+		label,
+		instanceID)
 
 	if err != nil {
-		return fmt.Errorf("failed to update instance label: %v", err)
+		return fmt.Errorf("failed to update instance label: %w", err)
 	}
 
 	rowsAffected := result.RowsAffected()
@@ -194,15 +189,13 @@ func UpdateInstanceLabel(instanceID int, label string) error {
 // DeleteInstance deletes a specific instance.
 // Verifies that the instance belongs to the specified project before deletion.
 // Returns an error if the instance is not found or doesn't belong to the project.
-func DeleteInstance(instanceID int, projectID int) error {
-	ctx := context.Background()
-
+func DeleteInstance(ctx context.Context, instanceID int, projectID int) error {
 	// Check if instance exists and belongs to this project
 	var actualProjectID int
 	checkQuery := `SELECT project_id FROM project_instances WHERE id = $1`
 	err := Pool.QueryRow(ctx, checkQuery, instanceID).Scan(&actualProjectID)
 	if err != nil {
-		return fmt.Errorf("instance not found: %v", err)
+		return fmt.Errorf("instance not found: %w", err)
 	}
 
 	if actualProjectID != projectID {
@@ -213,7 +206,7 @@ func DeleteInstance(instanceID int, projectID int) error {
 	deleteQuery := `DELETE FROM project_instances WHERE id = $1`
 	_, err = Pool.Exec(ctx, deleteQuery, instanceID)
 	if err != nil {
-		return fmt.Errorf("failed to delete instance: %v", err)
+		return fmt.Errorf("failed to delete instance: %w", err)
 	}
 
 	log.Printf("Instance deleted successfully: ID=%d from project ID=%d", instanceID, projectID)

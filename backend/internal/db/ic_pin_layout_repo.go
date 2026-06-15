@@ -23,8 +23,7 @@ import (
 //
 // Returns:
 //   - error: nil on success, error message if creation fails
-func CreatePinLayout(layout *models.ICPinLayout) error {
-	ctx := context.Background()
+func CreatePinLayout(ctx context.Context, layout *models.ICPinLayout) error {
 
 	// Validate side value against allowed constants
 	validSides := map[string]bool{
@@ -58,7 +57,7 @@ func CreatePinLayout(layout *models.ICPinLayout) error {
 
 	if err != nil {
 		log.Printf("Database error: %v", err)
-		return fmt.Errorf("failed to create pin layout: %v", err)
+		return fmt.Errorf("failed to create pin layout: %w", err)
 	}
 
 	log.Printf("Pin layout created successfully with ID: %d", layout.ID)
@@ -66,8 +65,7 @@ func CreatePinLayout(layout *models.ICPinLayout) error {
 }
 
 // CreatePinLayouts creates multiple layouts in a single transaction.
-func CreatePinLayouts(layouts []models.ICPinLayout) error {
-	ctx := context.Background()
+func CreatePinLayouts(ctx context.Context, layouts []models.ICPinLayout) error {
 
 	if len(layouts) == 0 {
 		return nil
@@ -75,7 +73,7 @@ func CreatePinLayouts(layouts []models.ICPinLayout) error {
 
 	tx, err := Pool.Begin(ctx)
 	if err != nil {
-		return fmt.Errorf("failed to start transaction: %v", err)
+		return fmt.Errorf("failed to start transaction: %w", err)
 	}
 	defer tx.Rollback(ctx)
 
@@ -95,20 +93,19 @@ func CreatePinLayouts(layouts []models.ICPinLayout) error {
 			Scan(&layouts[i].ID)
 
 		if err != nil {
-			return fmt.Errorf("failed to create layout for pin %d: %v", layouts[i].PinID, err)
+			return fmt.Errorf("failed to create layout for pin %d: %w", layouts[i].PinID, err)
 		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("failed to commit transaction: %v", err)
+		return fmt.Errorf("failed to commit transaction: %w", err)
 	}
 
 	return nil
 }
 
 // GetPinLayoutByID retrieves a pin layout by its ID.
-func GetPinLayoutByID(id int) (*models.ICPinLayout, error) {
-	ctx := context.Background()
+func GetPinLayoutByID(ctx context.Context, id int) (*models.ICPinLayout, error) {
 	layout := &models.ICPinLayout{}
 
 	query := `
@@ -122,15 +119,14 @@ func GetPinLayoutByID(id int) (*models.ICPinLayout, error) {
 			&layout.Side, &layout.SideIndex)
 
 	if err != nil {
-		return nil, fmt.Errorf("pin layout not found: %v", err)
+		return nil, fmt.Errorf("pin layout not found: %w", err)
 	}
 
 	return layout, nil
 }
 
 // GetPinLayoutByPinID retrieves the layout for a specific pin.
-func GetPinLayoutByPinID(pinID int) (*models.ICPinLayout, error) {
-	ctx := context.Background()
+func GetPinLayoutByPinID(ctx context.Context, pinID int) (*models.ICPinLayout, error) {
 	layout := &models.ICPinLayout{}
 
 	query := `
@@ -144,15 +140,14 @@ func GetPinLayoutByPinID(pinID int) (*models.ICPinLayout, error) {
 			&layout.Side, &layout.SideIndex)
 
 	if err != nil {
-		return nil, fmt.Errorf("layout not found for pin %d: %v", pinID, err)
+		return nil, fmt.Errorf("layout not found for pin %d: %w", pinID, err)
 	}
 
 	return layout, nil
 }
 
 // GetAllLayoutsForIC retrieves all pin layouts for an IC, ordered by side and position.
-func GetAllLayoutsForIC(icID int) ([]models.ICPinLayout, error) {
-	ctx := context.Background()
+func GetAllLayoutsForIC(ctx context.Context, icID int) ([]models.ICPinLayout, error) {
 
 	query := `
 		SELECT pl.id, pl.pin_id, pl.x, pl.y, pl.side, pl.side_index
@@ -171,7 +166,7 @@ func GetAllLayoutsForIC(icID int) ([]models.ICPinLayout, error) {
 
 	rows, err := Pool.Query(ctx, query, icID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get IC pin layouts: %v", err)
+		return nil, fmt.Errorf("failed to get IC pin layouts: %w", err)
 	}
 	defer rows.Close()
 
@@ -185,13 +180,15 @@ func GetAllLayoutsForIC(icID int) ([]models.ICPinLayout, error) {
 		}
 		layouts = append(layouts, layout)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate IC pin layouts: %w", err)
+	}
 
 	return layouts, nil
 }
 
 // GetLayoutsBySide retrieves all pin layouts on a specific side of an IC.
-func GetLayoutsBySide(icID int, side string) ([]models.ICPinLayout, error) {
-	ctx := context.Background()
+func GetLayoutsBySide(ctx context.Context, icID int, side string) ([]models.ICPinLayout, error) {
 
 	validSides := map[string]bool{
 		models.SideTop:    true,
@@ -214,7 +211,7 @@ func GetLayoutsBySide(icID int, side string) ([]models.ICPinLayout, error) {
 
 	rows, err := Pool.Query(ctx, query, icID, side)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get layouts by side: %v", err)
+		return nil, fmt.Errorf("failed to get layouts by side: %w", err)
 	}
 	defer rows.Close()
 
@@ -227,6 +224,9 @@ func GetLayoutsBySide(icID int, side string) ([]models.ICPinLayout, error) {
 			return nil, err
 		}
 		layouts = append(layouts, layout)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate layouts by side: %w", err)
 	}
 
 	return layouts, nil
@@ -245,8 +245,7 @@ type PinWithLayout struct {
 }
 
 // GetPinsWithLayoutForIC retrieves all pins with their layout information for an IC.
-func GetPinsWithLayoutForIC(icID int) ([]PinWithLayout, error) {
-	ctx := context.Background()
+func GetPinsWithLayoutForIC(ctx context.Context, icID int) ([]PinWithLayout, error) {
 
 	query := `
 		SELECT 
@@ -266,7 +265,7 @@ func GetPinsWithLayoutForIC(icID int) ([]PinWithLayout, error) {
 
 	rows, err := Pool.Query(ctx, query, icID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get pins with layout: %v", err)
+		return nil, fmt.Errorf("failed to get pins with layout: %w", err)
 	}
 	defer rows.Close()
 
@@ -280,13 +279,15 @@ func GetPinsWithLayoutForIC(icID int) ([]PinWithLayout, error) {
 		}
 		pins = append(pins, pin)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate pins with layout: %w", err)
+	}
 
 	return pins, nil
 }
 
 // UpdatePinLayout updates the position and side of an existing pin layout.
-func UpdatePinLayout(layout *models.ICPinLayout) error {
-	ctx := context.Background()
+func UpdatePinLayout(ctx context.Context, layout *models.ICPinLayout) error {
 
 	validSides := map[string]bool{
 		models.SideTop:    true,
@@ -313,7 +314,7 @@ func UpdatePinLayout(layout *models.ICPinLayout) error {
 		layout.ID)
 
 	if err != nil {
-		return fmt.Errorf("failed to update pin layout: %v", err)
+		return fmt.Errorf("failed to update pin layout: %w", err)
 	}
 
 	if result.RowsAffected() == 0 {
@@ -324,14 +325,13 @@ func UpdatePinLayout(layout *models.ICPinLayout) error {
 }
 
 // DeletePinLayout removes a pin layout by ID.
-func DeletePinLayout(id int) error {
-	ctx := context.Background()
+func DeletePinLayout(ctx context.Context, id int) error {
 
 	query := `DELETE FROM ic_pin_layout WHERE id = $1`
 
 	result, err := Pool.Exec(ctx, query, id)
 	if err != nil {
-		return fmt.Errorf("failed to delete pin layout: %v", err)
+		return fmt.Errorf("failed to delete pin layout: %w", err)
 	}
 
 	if result.RowsAffected() == 0 {
@@ -342,8 +342,7 @@ func DeletePinLayout(id int) error {
 }
 
 // DeleteAllLayoutsForIC removes all pin layouts for an IC.
-func DeleteAllLayoutsForIC(icID int) error {
-	ctx := context.Background()
+func DeleteAllLayoutsForIC(ctx context.Context, icID int) error {
 
 	query := `
 		DELETE FROM ic_pin_layout
@@ -352,15 +351,15 @@ func DeleteAllLayoutsForIC(icID int) error {
 
 	_, err := Pool.Exec(ctx, query, icID)
 	if err != nil {
-		return fmt.Errorf("failed to delete IC pin layouts: %v", err)
+		return fmt.Errorf("failed to delete IC pin layouts: %w", err)
 	}
 
 	return nil
 }
 
 // GenerateDefaultLayout creates a standard DIP layout with pins on left and right sides.
-func GenerateDefaultLayout(icID int, chipWidth int, chipHeight int) error {
-	pins, err := GetAllPinsForIC(icID)
+func GenerateDefaultLayout(ctx context.Context, icID int, chipWidth int, chipHeight int) error {
+	pins, err := GetAllPinsForIC(ctx, icID)
 	if err != nil {
 		return err
 	}
@@ -395,17 +394,17 @@ func GenerateDefaultLayout(icID int, chipWidth int, chipHeight int) error {
 		layouts = append(layouts, layout)
 	}
 
-	return CreatePinLayouts(layouts)
+	return CreatePinLayouts(ctx, layouts)
 }
 
 // ValidateICLayout checks if all pins have layouts and no duplicate positions exist.
-func ValidateICLayout(icID int) (bool, error) {
-	pins, err := GetAllPinsForIC(icID)
+func ValidateICLayout(ctx context.Context, icID int) (bool, error) {
+	pins, err := GetAllPinsForIC(ctx, icID)
 	if err != nil {
 		return false, err
 	}
 
-	layouts, err := GetAllLayoutsForIC(icID)
+	layouts, err := GetAllLayoutsForIC(ctx, icID)
 	if err != nil {
 		return false, err
 	}

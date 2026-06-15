@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+
 	"projectchand/internal/models"
 )
 
@@ -11,8 +12,7 @@ import (
 // It takes a User model with email, password_hash, display_name, and profile_image_url,
 // executes an INSERT query, and populates the ID, created_at, and last_login_at fields
 // from the database response.
-func CreateUser(u *models.User) error {
-	ctx := context.Background()
+func CreateUser(ctx context.Context, u *models.User) error {
 	query := `
 		INSERT INTO users (email, password_hash, display_name, profile_image_url) 
 		VALUES ($1, $2, $3, $4) 
@@ -27,7 +27,7 @@ func CreateUser(u *models.User) error {
 
 	if err != nil {
 		log.Printf("Database error: %v", err)
-		return fmt.Errorf("failed to create user: %v", err)
+		return fmt.Errorf("failed to create user: %w", err)
 	}
 
 	log.Printf("User created successfully with ID: %d", u.ID)
@@ -37,8 +37,7 @@ func CreateUser(u *models.User) error {
 // GetUserByID retrieves a single user from the database by their unique ID.
 // Returns a pointer to the User model if found, or an error if the user doesn't exist
 // or if there's a database error.
-func GetUserByID(id int) (*models.User, error) {
-	ctx := context.Background()
+func GetUserByID(ctx context.Context, id int) (*models.User, error) {
 	u := &models.User{}
 	query := `
 		SELECT id, email, password_hash, display_name, profile_image_url, created_at, last_login_at 
@@ -49,7 +48,7 @@ func GetUserByID(id int) (*models.User, error) {
 		Scan(&u.ID, &u.Email, &u.PasswordHash, &u.DisplayName, &u.Profile_Image_URL, &u.Created_AT, &u.Last_login_At)
 
 	if err != nil {
-		return nil, fmt.Errorf("failed to get user: %v", err)
+		return nil, fmt.Errorf("failed to get user: %w", err)
 	}
 	return u, nil
 }
@@ -57,8 +56,7 @@ func GetUserByID(id int) (*models.User, error) {
 // GetUserByEmail retrieves a single user from the database by their email address.
 // This is commonly used during login to verify credentials. Returns a pointer to the
 // User model if found, or an error if the email doesn't exist in the database.
-func GetUserByEmail(email string) (*models.User, error) {
-	ctx := context.Background()
+func GetUserByEmail(ctx context.Context, email string) (*models.User, error) {
 	u := &models.User{}
 	query := `
 		SELECT id, email, password_hash, display_name, profile_image_url, created_at, last_login_at 
@@ -69,7 +67,7 @@ func GetUserByEmail(email string) (*models.User, error) {
 		Scan(&u.ID, &u.Email, &u.PasswordHash, &u.DisplayName, &u.Profile_Image_URL, &u.Created_AT, &u.Last_login_At)
 
 	if err != nil {
-		return nil, fmt.Errorf("user not found: %v", err)
+		return nil, fmt.Errorf("user not found: %w", err)
 	}
 	return u, nil
 }
@@ -77,9 +75,7 @@ func GetUserByEmail(email string) (*models.User, error) {
 // UpdateUser modifies an existing user's profile information in the database.
 // It updates the display_name and profile_image_url fields for the user matching
 // the provided ID. Does not modify email, password, or timestamp fields.
-func UpdateUser(u *models.User) error {
-	ctx := context.Background()
-
+func UpdateUser(ctx context.Context, u *models.User) error {
 	query := `
 		UPDATE users
 		SET display_name = $1, profile_image_url = $2
@@ -89,7 +85,7 @@ func UpdateUser(u *models.User) error {
 	_, err := Pool.Exec(ctx, query, u.DisplayName, u.Profile_Image_URL, u.ID)
 
 	if err != nil {
-		return fmt.Errorf("failed to update user: %v", err)
+		return fmt.Errorf("failed to update user: %w", err)
 	}
 
 	log.Printf("User updated successfully: ID=%d", u.ID)
@@ -99,9 +95,7 @@ func UpdateUser(u *models.User) error {
 // UpdateUserPassword changes a user's password hash in the database.
 // This is a separate function from UpdateUser to ensure password changes are
 // handled explicitly and securely. Takes the user ID and the new hashed password.
-func UpdateUserPassword(userID int, newPasswordHash string) error {
-	ctx := context.Background()
-
+func UpdateUserPassword(ctx context.Context, userID int, newPasswordHash string) error {
 	query := `
 		UPDATE users
 		SET password_hash = $1
@@ -111,7 +105,7 @@ func UpdateUserPassword(userID int, newPasswordHash string) error {
 	_, err := Pool.Exec(ctx, query, newPasswordHash, userID)
 
 	if err != nil {
-		return fmt.Errorf("failed to update password: %v", err)
+		return fmt.Errorf("failed to update password: %w", err)
 	}
 
 	log.Printf("Password updated for user ID=%d", userID)
@@ -121,14 +115,12 @@ func UpdateUserPassword(userID int, newPasswordHash string) error {
 // DeleteUser permanently removes a user from the database by their ID.
 // Returns an error if the user doesn't exist (no rows affected) or if there's
 // a database error. This operation cannot be undone.
-func DeleteUser(id int) error {
-	ctx := context.Background()
-
+func DeleteUser(ctx context.Context, id int) error {
 	query := `DELETE FROM users WHERE id = $1`
 
 	result, err := Pool.Exec(ctx, query, id)
 	if err != nil {
-		return fmt.Errorf("failed to delete user: %v", err)
+		return fmt.Errorf("failed to delete user: %w", err)
 	}
 
 	// Check if user was actually deleted
@@ -144,9 +136,7 @@ func DeleteUser(id int) error {
 // GetAllUsers retrieves all users from the database ordered by creation date (newest first).
 // Note: This function does NOT return password hashes for security reasons.
 // Returns a slice of User models or an error if the query fails.
-func GetAllUsers() ([]models.User, error) {
-	ctx := context.Background()
-
+func GetAllUsers(ctx context.Context) ([]models.User, error) {
 	query := `
 		SELECT id, email, display_name, profile_image_url, created_at, last_login_at
 		FROM users
@@ -155,7 +145,7 @@ func GetAllUsers() ([]models.User, error) {
 
 	rows, err := Pool.Query(ctx, query)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get users: %v", err)
+		return nil, fmt.Errorf("failed to get users: %w", err)
 	}
 	defer rows.Close()
 
@@ -169,6 +159,9 @@ func GetAllUsers() ([]models.User, error) {
 		}
 		users = append(users, u)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate users: %w", err)
+	}
 
 	return users, nil
 }
@@ -176,9 +169,7 @@ func GetAllUsers() ([]models.User, error) {
 // UpdateLastLogin updates the last_login_at timestamp for a user to the current time.
 // This is typically called after successful authentication to track user activity.
 // Takes the user ID and returns an error if the update fails.
-func UpdateLastLogin(userID int) error {
-	ctx := context.Background()
-
+func UpdateLastLogin(ctx context.Context, userID int) error {
 	query := `
 		UPDATE users
 		SET last_login_at = CURRENT_TIMESTAMP

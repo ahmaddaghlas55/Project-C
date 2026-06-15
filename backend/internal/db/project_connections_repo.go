@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+
 	"projectchand/internal/models"
 )
 
@@ -14,9 +15,7 @@ import (
 // CreateConnection creates a new connection between two instance pins.
 // The ProjectID, FromInstancePin, and ToInstancePin fields must be set.
 // Returns an error if the connection already exists or database operation fails.
-func CreateConnection(conn *models.ProjectConnection) error {
-	ctx := context.Background()
-
+func CreateConnection(ctx context.Context, conn *models.ProjectConnection) error {
 	query := `
 		INSERT INTO project_connections (project_id, from_instance_pin_id, to_instance_pin_id)
 		VALUES ($1, $2, $3)
@@ -27,14 +26,14 @@ func CreateConnection(conn *models.ProjectConnection) error {
 		conn.ProjectID, conn.FromInstancePin, conn.ToInstancePin)
 
 	err := Pool.QueryRow(ctx, query,
-		conn.ProjectID,       // $1
-		conn.FromInstancePin, // $2
-		conn.ToInstancePin).  // $3
+		conn.ProjectID,
+		conn.FromInstancePin,
+		conn.ToInstancePin).
 		Scan(&conn.ID, &conn.CreatedAt)
 
 	if err != nil {
 		log.Printf("Database error: %v", err)
-		return fmt.Errorf("failed to create connection: %v", err)
+		return fmt.Errorf("failed to create connection: %w", err)
 	}
 
 	log.Printf("Connection created successfully with ID: %d at %s",
@@ -49,9 +48,7 @@ func CreateConnection(conn *models.ProjectConnection) error {
 // GetConnectionsByProject retrieves all connections in a specific project.
 // Returns an empty slice if the project has no connections.
 // Results are ordered by creation date (oldest first).
-func GetConnectionsByProject(projectID int) ([]models.ProjectConnection, error) {
-	ctx := context.Background()
-
+func GetConnectionsByProject(ctx context.Context, projectID int) ([]models.ProjectConnection, error) {
 	query := `
 		SELECT id, project_id, from_instance_pin_id, to_instance_pin_id, created_at
 		FROM project_connections
@@ -61,7 +58,7 @@ func GetConnectionsByProject(projectID int) ([]models.ProjectConnection, error) 
 
 	rows, err := Pool.Query(ctx, query, projectID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get connections: %v", err)
+		return nil, fmt.Errorf("failed to get connections: %w", err)
 	}
 	defer rows.Close()
 
@@ -75,6 +72,9 @@ func GetConnectionsByProject(projectID int) ([]models.ProjectConnection, error) 
 		}
 		connections = append(connections, conn)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate connections: %w", err)
+	}
 
 	return connections, nil
 }
@@ -85,8 +85,7 @@ func GetConnectionsByProject(projectID int) ([]models.ProjectConnection, error) 
 
 // GetConnectionByID retrieves a single connection by its unique ID.
 // Returns nil and an error if no connection with the given ID exists.
-func GetConnectionByID(connID int) (*models.ProjectConnection, error) {
-	ctx := context.Background()
+func GetConnectionByID(ctx context.Context, connID int) (*models.ProjectConnection, error) {
 	conn := &models.ProjectConnection{}
 
 	query := `
@@ -100,7 +99,7 @@ func GetConnectionByID(connID int) (*models.ProjectConnection, error) {
 			&conn.ToInstancePin, &conn.CreatedAt)
 
 	if err != nil {
-		return nil, fmt.Errorf("connection not found: %v", err)
+		return nil, fmt.Errorf("connection not found: %w", err)
 	}
 
 	return conn, nil
@@ -113,15 +112,13 @@ func GetConnectionByID(connID int) (*models.ProjectConnection, error) {
 // DeleteConnection deletes a specific connection.
 // Verifies that the connection belongs to the specified project before deletion.
 // Returns an error if the connection is not found or doesn't belong to the project.
-func DeleteConnection(connID int, projectID int) error {
-	ctx := context.Background()
-
+func DeleteConnection(ctx context.Context, connID int, projectID int) error {
 	// Check if connection exists and belongs to this project
 	var actualProjectID int
 	checkQuery := `SELECT project_id FROM project_connections WHERE id = $1`
 	err := Pool.QueryRow(ctx, checkQuery, connID).Scan(&actualProjectID)
 	if err != nil {
-		return fmt.Errorf("connection not found: %v", err)
+		return fmt.Errorf("connection not found: %w", err)
 	}
 
 	if actualProjectID != projectID {
@@ -132,7 +129,7 @@ func DeleteConnection(connID int, projectID int) error {
 	deleteQuery := `DELETE FROM project_connections WHERE id = $1`
 	_, err = Pool.Exec(ctx, deleteQuery, connID)
 	if err != nil {
-		return fmt.Errorf("failed to delete connection: %v", err)
+		return fmt.Errorf("failed to delete connection: %w", err)
 	}
 
 	log.Printf("Connection deleted successfully: ID=%d from project ID=%d", connID, projectID)
@@ -146,14 +143,12 @@ func DeleteConnection(connID int, projectID int) error {
 // DeleteConnectionsByProject deletes all connections in a specific project.
 // This is used when a project is deleted to clean up its connections.
 // Returns an error if the deletion fails.
-func DeleteConnectionsByProject(projectID int) error {
-	ctx := context.Background()
-
+func DeleteConnectionsByProject(ctx context.Context, projectID int) error {
 	query := `DELETE FROM project_connections WHERE project_id = $1`
 
 	result, err := Pool.Exec(ctx, query, projectID)
 	if err != nil {
-		return fmt.Errorf("failed to delete project connections: %v", err)
+		return fmt.Errorf("failed to delete project connections: %w", err)
 	}
 
 	rowsAffected := result.RowsAffected()

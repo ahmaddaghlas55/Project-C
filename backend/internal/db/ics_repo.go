@@ -4,17 +4,14 @@ import (
 	"context"
 	"fmt"
 	"log"
+
 	"projectchand/internal/models"
 )
 
-// TODO (create CRUD functions)
-// Temporary - remove these lines when you add real functions
 // CreateIc creates a new IC in the database with the provided details.
 // The owner field must be set before calling this function.
 // Returns an error if the IC name already exists or database operation fails.
-func CreateIc(ic *models.ICS) error {
-	ctx := context.Background()
-
+func CreateIc(ctx context.Context, ic *models.ICS) error {
 	query := `
 	INSERT INTO ics
 	(
@@ -38,11 +35,11 @@ func CreateIc(ic *models.ICS) error {
 		ic.Syntax_valid,       // $8
 		ic.VerificationStatus, // $9
 		ic.Shape).             // $10
-		Scan(&ic.ID, &ic.Created_AT, &ic.Updated_AT)
+		Scan(&ic.ID, &ic.Created_AT, &ic.UpdatedAt)
 
 	if err != nil {
 		log.Printf("DataBase error : %v", err)
-		return fmt.Errorf("faild to create IC : %v", err)
+		return fmt.Errorf("failed to create IC: %w", err)
 	}
 	log.Printf("IC created successfully with ID: %d at %s", ic.ID, ic.Created_AT.Format("2006-01-02 15:04:05"))
 	return nil
@@ -50,8 +47,7 @@ func CreateIc(ic *models.ICS) error {
 
 // GetIcByID retrieves a single IC from the database by its unique ID.
 // Returns nil and an error if no IC with the given ID exists.
-func GetIcByID(ID int) (*models.ICS, error) {
-	ctx := context.Background()
+func GetIcByID(ctx context.Context, ID int) (*models.ICS, error) {
 	ic := &models.ICS{}
 
 	query := `
@@ -64,7 +60,7 @@ func GetIcByID(ID int) (*models.ICS, error) {
 		&ic.IC_number, &ic.Pin_Count, &ic.Logic_code, &ic.Syntax_valid, &ic.VerificationStatus, &ic.Shape)
 
 	if err != nil {
-		return nil, fmt.Errorf("failed to get IC:%v", err)
+		return nil, fmt.Errorf("failed to get IC: %w", err)
 	}
 	return ic, nil
 }
@@ -73,9 +69,7 @@ func GetIcByID(ID int) (*models.ICS, error) {
 // Fields updated: name, description, family, ic_number, pin_count, logic_code, shape.
 // Fields NOT updated: syntax_valid (use UpdateICSyntaxValid), verification_status (use UpdateICVerificationStatus).
 // Returns an error if the IC is not found.
-func UpdateIC(ic *models.ICS) error {
-	ctx := context.Background()
-
+func UpdateIC(ctx context.Context, ic *models.ICS) error {
 	query := `
 		UPDATE ics 
 		SET name = $1,
@@ -99,7 +93,7 @@ func UpdateIC(ic *models.ICS) error {
 		ic.ID)          //$8
 
 	if err != nil {
-		return fmt.Errorf("failed to update IC: %v", err)
+		return fmt.Errorf("failed to update IC: %w", err)
 	}
 	RowsAffected := result.RowsAffected()
 	if RowsAffected == 0 {
@@ -123,9 +117,7 @@ func UpdateIC(ic *models.ICS) error {
 //	the verified_at timestamp is automatically set.
 //
 // Returns an error if the status is invalid or IC is not found.
-func UpdateICVerificationStatus(icID int, status string) error {
-	ctx := context.Background()
-
+func UpdateICVerificationStatus(ctx context.Context, icID int, status string) error {
 	// Validate status
 	validStatuses := map[string]bool{
 		"private":  true,
@@ -150,7 +142,7 @@ func UpdateICVerificationStatus(icID int, status string) error {
 
 	result, err := Pool.Exec(ctx, query, status, icID)
 	if err != nil {
-		return fmt.Errorf("failed to update verification status: %v", err)
+		return fmt.Errorf("failed to update verification status: %w", err)
 	}
 
 	rowsAffected := result.RowsAffected()
@@ -165,9 +157,7 @@ func UpdateICVerificationStatus(icID int, status string) error {
 // UpdateICSyntaxValid updates the syntax validation status of an IC.
 // This should only be called by the compiler/validator after syntax checking.
 // Set isValid to true if the logic code is syntactically correct, false otherwise.
-func UpdateICSyntaxValid(icID int, isValid bool) error {
-	ctx := context.Background()
-
+func UpdateICSyntaxValid(ctx context.Context, icID int, isValid bool) error {
 	query := `
 		UPDATE ics
 		SET syntax_valid = $1,
@@ -177,7 +167,7 @@ func UpdateICSyntaxValid(icID int, isValid bool) error {
 
 	result, err := Pool.Exec(ctx, query, isValid, icID)
 	if err != nil {
-		return fmt.Errorf("failed to update syntax validation: %v", err)
+		return fmt.Errorf("failed to update syntax validation: %w", err)
 	}
 
 	rowsAffected := result.RowsAffected()
@@ -194,16 +184,14 @@ func UpdateICSyntaxValid(icID int, isValid bool) error {
 //   - IC not found
 //   - User is not the owner (permission denied)
 //   - Database operation fails
-func DeleteIC(id int, ownerID int) error {
-	ctx := context.Background()
-
+func DeleteIC(ctx context.Context, id int, ownerID int) error {
 	// First check if IC exists and user owns it
 	var actualOwner int
 	checkQuery := `SELECT owner FROM ics WHERE id = $1`
 	err := Pool.QueryRow(ctx, checkQuery, id).Scan(&actualOwner)
 
 	if err != nil {
-		return fmt.Errorf("IC not found: id=%d", id)
+		return fmt.Errorf("IC not found: %w", err)
 	}
 
 	if actualOwner != ownerID {
@@ -215,7 +203,7 @@ func DeleteIC(id int, ownerID int) error {
 	_, err = Pool.Exec(ctx, deleteQuery, id)
 
 	if err != nil {
-		return fmt.Errorf("failed to delete IC: %v", err)
+		return fmt.Errorf("failed to delete IC: %w", err)
 	}
 
 	log.Printf("IC deleted successfully: ID=%d by owner=%d", id, ownerID)
@@ -225,9 +213,7 @@ func DeleteIC(id int, ownerID int) error {
 // GetAllICSByOwner retrieves all ICs owned by a specific user.
 // Returns an empty slice if the user has no ICs.
 // Results are ordered by creation date (newest first).
-func GetAllICSByOwner(ownerID int) ([]models.ICS, error) {
-	ctx := context.Background()
-
+func GetAllICSByOwner(ctx context.Context, ownerID int) ([]models.ICS, error) {
 	query := `
 		SELECT id, owner, name, description, family, ic_number, pin_count, 
 		       logic_code, syntax_valid, verification_status, shape, 
@@ -239,7 +225,7 @@ func GetAllICSByOwner(ownerID int) ([]models.ICS, error) {
 
 	rows, err := Pool.Query(ctx, query, ownerID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get ICs: %v", err)
+		return nil, fmt.Errorf("failed to get ICs: %w", err)
 	}
 	defer rows.Close()
 
@@ -248,11 +234,14 @@ func GetAllICSByOwner(ownerID int) ([]models.ICS, error) {
 		var ic models.ICS
 		err := rows.Scan(&ic.ID, &ic.Owner, &ic.Name, &ic.Description, &ic.Family,
 			&ic.IC_number, &ic.Pin_Count, &ic.Logic_code, &ic.Syntax_valid,
-			&ic.VerificationStatus, &ic.Shape, &ic.Created_AT, &ic.Updated_AT)
+			&ic.VerificationStatus, &ic.Shape, &ic.Created_AT, &ic.UpdatedAt)
 		if err != nil {
 			return nil, err
 		}
 		ics = append(ics, ic)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate ICs: %w", err)
 	}
 
 	return ics, nil
@@ -261,9 +250,7 @@ func GetAllICSByOwner(ownerID int) ([]models.ICS, error) {
 // GetPublicICS retrieves all ICs that are publicly available.
 // Returns ICs with verification_status of 'public' or 'verified'.
 // Results are ordered by name alphabetically.
-func GetPublicICS() ([]models.ICS, error) {
-	ctx := context.Background()
-
+func GetPublicICS(ctx context.Context) ([]models.ICS, error) {
 	query := `
 		SELECT id, owner, name, description, family, ic_number, pin_count,
 		       shape, verification_status, created_at
@@ -274,7 +261,7 @@ func GetPublicICS() ([]models.ICS, error) {
 
 	rows, err := Pool.Query(ctx, query)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get public ICs: %v", err)
+		return nil, fmt.Errorf("failed to get public ICs: %w", err)
 	}
 	defer rows.Close()
 
@@ -288,6 +275,9 @@ func GetPublicICS() ([]models.ICS, error) {
 		}
 		ics = append(ics, ic)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate public ICs: %w", err)
+	}
 
 	return ics, nil
 }
@@ -295,8 +285,7 @@ func GetPublicICS() ([]models.ICS, error) {
 // SearchICSByName searches for ICs by name (case-insensitive partial match).
 // Only searches within the user's own ICs if ownerID is provided.
 // Set ownerID to 0 to search all public ICs.
-func SearchICSByName(searchTerm string, ownerID int) ([]models.ICS, error) {
-	ctx := context.Background()
+func SearchICSByName(ctx context.Context, searchTerm string, ownerID int) ([]models.ICS, error) {
 
 	var query string
 	var args []interface{}
@@ -323,7 +312,7 @@ func SearchICSByName(searchTerm string, ownerID int) ([]models.ICS, error) {
 
 	rows, err := Pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("failed to search ICs: %v", err)
+		return nil, fmt.Errorf("failed to search ICs: %w", err)
 	}
 	defer rows.Close()
 
@@ -336,6 +325,9 @@ func SearchICSByName(searchTerm string, ownerID int) ([]models.ICS, error) {
 			return nil, err
 		}
 		ics = append(ics, ic)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate ICs: %w", err)
 	}
 
 	return ics, nil

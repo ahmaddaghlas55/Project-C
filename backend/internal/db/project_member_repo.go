@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+
 	"projectchand/internal/models"
 	"time"
 )
@@ -16,29 +17,27 @@ import (
 // The addedBy parameter is the user ID of who is adding this member (for audit trail).
 // Default permission is 'viewer' if not specified.
 // Returns an error if the user is already a member.
-func AddMemberToProject(projectId int, userID int, permission string, addedby int) error {
-	ctx := context.Background()
-
+func AddMemberToProject(ctx context.Context, projectID int, userID int, permission string, addedBy int) error {
 	//validate permission
-	validatepermissions := map[string]bool{
+	validatePermissions := map[string]bool{
 		models.PermissionOwner:  true,
 		models.PermissionEditor: true,
 		models.PermissionViewer: true,
 	}
 
-	if !validatepermissions[permission] {
-		return fmt.Errorf("invaled permission: %s", permission)
+	if !validatePermissions[permission] {
+		return fmt.Errorf("invalid permission: %s", permission)
 	}
 
 	query := `
 	INSERT INTO project_members (project_id,user_id,permission,added_by)
 	VALUES ($1,$2,$3,$4)
 	`
-	_, err := Pool.Exec(ctx, query, projectId, userID, permission, addedby)
+	_, err := Pool.Exec(ctx, query, projectID, userID, permission, addedBy)
 	if err != nil {
-		return fmt.Errorf("failed to add member: %v", err)
+		return fmt.Errorf("failed to add member: %w", err)
 	}
-	log.Printf("User %d added to project %d with permission '%s'by user %d", userID, projectId, permission, addedby)
+	log.Printf("User %d added to project %d with permission '%s' by user %d", userID, projectID, permission, addedBy)
 	return nil
 
 }
@@ -50,9 +49,7 @@ func AddMemberToProject(projectId int, userID int, permission string, addedby in
 // GetProjectMembers retrieves all members of a project with their details.
 // Returns an empty slice if the project has no additional members.
 // Note: The project owner is stored in projects.owner, not in project_members.
-func GetProjectMembers(projectID int) ([]models.ProjectMember, error) {
-	ctx := context.Background()
-
+func GetProjectMembers(ctx context.Context, projectID int) ([]models.ProjectMember, error) {
 	query := `
 		SELECT project_id, user_id,permission,added_by,added_at
 		FROM project_members 
@@ -62,19 +59,22 @@ func GetProjectMembers(projectID int) ([]models.ProjectMember, error) {
 	rows, err := Pool.Query(ctx, query, projectID)
 
 	if err != nil {
-		return nil, fmt.Errorf("failed to get Project members:%v", err)
+		return nil, fmt.Errorf("failed to get project members: %w", err)
 	}
-	var ProjectMembers []models.ProjectMember
+	var projectMembers []models.ProjectMember
 	defer rows.Close()
 	for rows.Next() {
-		var p models.ProjectMember
-		err := rows.Scan(&p.ProjectID, &p.UserID, &p.Permission, &p.AddedBy, &p.AddedAt)
+		var member models.ProjectMember
+		err := rows.Scan(&member.ProjectID, &member.UserID, &member.Permission, &member.AddedBy, &member.AddedAt)
 		if err != nil {
 			return nil, err
 		}
-		ProjectMembers = append(ProjectMembers, p)
+		projectMembers = append(projectMembers, member)
 	}
-	return ProjectMembers, nil
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate project members: %w", err)
+	}
+	return projectMembers, nil
 }
 
 // GetProjectMembersWithDetails retrieves members with user information.
@@ -92,9 +92,7 @@ type MemberWithDetails struct {
 
 // GetProjectMembersWithDetails retrieves members with user information.
 // Returns member data joined with user details (email, display_name).
-func GetProjectMembersWithDetails(projectID int) ([]MemberWithDetails, error) {
-	ctx := context.Background()
-
+func GetProjectMembersWithDetails(ctx context.Context, projectID int) ([]MemberWithDetails, error) {
 	query := `
 		SELECT pm.project_id, pm.user_id, u.email, u.display_name, 
 		    pm.permission, pm.added_by, pm.added_at
@@ -106,7 +104,7 @@ func GetProjectMembersWithDetails(projectID int) ([]MemberWithDetails, error) {
 
 	rows, err := Pool.Query(ctx, query, projectID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get project members: %v", err)
+		return nil, fmt.Errorf("failed to get project members: %w", err)
 	}
 	defer rows.Close()
 
@@ -120,6 +118,9 @@ func GetProjectMembersWithDetails(projectID int) ([]MemberWithDetails, error) {
 		}
 		members = append(members, m)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate project members: %w", err)
+	}
 
 	return members, nil
 }
@@ -131,8 +132,7 @@ func GetProjectMembersWithDetails(projectID int) ([]MemberWithDetails, error) {
 // GetMemberPermission retrieves the permission level of a user for a project.
 // Returns empty string and error if the user is not a member.
 // Note: This does NOT check if user is the project owner (check projects.owner separately).
-func GetMemberPremission(projectID int, userID int) (string, error) {
-	ctx := context.Background()
+func GetMemberPermission(ctx context.Context, projectID int, userID int) (string, error) {
 	var permission string
 	query := `
 	SELECT permission
@@ -142,7 +142,7 @@ func GetMemberPremission(projectID int, userID int) (string, error) {
 	err := Pool.QueryRow(ctx, query, projectID, userID).Scan(&permission)
 
 	if err != nil {
-		return "", fmt.Errorf("user is not a member of this project")
+		return "", fmt.Errorf("user is not a member of this project: %w", err)
 	}
 	return permission, nil
 
@@ -155,8 +155,7 @@ func GetMemberPremission(projectID int, userID int) (string, error) {
 // GetUserProjects retrieves all projects where the user is a member.
 // Does NOT include projects the user owns (check projects.owner separately).
 // Returns an empty slice if the user is not a member of any projects.
-func GetUserProject(userID int) ([]int, error) {
-	ctx := context.Background()
+func GetUserProject(ctx context.Context, userID int) ([]int, error) {
 	query := `
 		SELECT project_id
 		FROM project_members 
@@ -165,7 +164,7 @@ func GetUserProject(userID int) ([]int, error) {
 	`
 	rows, err := Pool.Query(ctx, query, userID)
 	if err != nil {
-		return nil, fmt.Errorf("Failed to get user projects: %v", err)
+		return nil, fmt.Errorf("failed to get user projects: %w", err)
 	}
 
 	defer rows.Close()
@@ -178,6 +177,9 @@ func GetUserProject(userID int) ([]int, error) {
 		}
 		projectIDs = append(projectIDs, projectID)
 
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate user projects: %w", err)
 	}
 
 	return projectIDs, nil
@@ -193,27 +195,23 @@ func GetUserProject(userID int) ([]int, error) {
 //	Note:
 //
 //	Does NOT check if user is the owner.
-func IsMember(projectID int, userID int) (bool, error) {
-	ctx := context.Background()
-
+func IsMember(ctx context.Context, projectID int, userID int) (bool, error) {
 	query := `
-	SELECT EXSIST(SELECT 1 FROM project_members WHERE project_id =$1 AND user_id = $2)
+	SELECT EXISTS(SELECT 1 FROM project_members WHERE project_id = $1 AND user_id = $2)
 	`
-	var exisit bool
-	err := Pool.QueryRow(ctx, query, projectID, userID).Scan(&exisit)
+	var exists bool
+	err := Pool.QueryRow(ctx, query, projectID, userID).Scan(&exists)
 
 	if err != nil {
-		return false, fmt.Errorf("failed to check member :%v", err)
+		return false, fmt.Errorf("failed to check member: %w", err)
 	}
-	return exisit, nil
+	return exists, nil
 
 }
 
 // IsProjectOwner checks if a user is the owner of a project.
 // This checks the projects.owner field, NOT the project_members table.
-func IsProjectOwner(projectID int, userID int) (bool, error) {
-	ctx := context.Background()
-
+func IsProjectOwner(ctx context.Context, projectID int, userID int) (bool, error) {
 	query := `
         SELECT EXISTS(SELECT 1 FROM projects 
                       WHERE id = $1 AND owner = $2)
@@ -223,7 +221,7 @@ func IsProjectOwner(projectID int, userID int) (bool, error) {
 	err := Pool.QueryRow(ctx, query, projectID, userID).Scan(&isOwner)
 
 	if err != nil {
-		return false, fmt.Errorf("failed to check owner: %v", err)
+		return false, fmt.Errorf("failed to check owner: %w", err)
 	}
 
 	return isOwner, nil
@@ -231,10 +229,10 @@ func IsProjectOwner(projectID int, userID int) (bool, error) {
 
 // CanEdit checks if a user can edit a project (owner or editor permission).
 // Returns true if user is owner OR has editor/owner permission as member.
-func CanEdit(projectID int, userID int) (bool, error) {
+func CanEdit(ctx context.Context, projectID int, userID int) (bool, error) {
 
 	//check if owner "can always edit :)"
-	isOwner, err := IsProjectOwner(projectID, userID)
+	isOwner, err := IsProjectOwner(ctx, projectID, userID)
 	if err != nil {
 		return false, err
 	}
@@ -243,7 +241,7 @@ func CanEdit(projectID int, userID int) (bool, error) {
 	}
 
 	//check member permission
-	permission, err := GetMemberPremission(projectID, userID)
+	permission, err := GetMemberPermission(ctx, projectID, userID)
 
 	if err != nil {
 		return false, err // not a member
@@ -253,9 +251,9 @@ func CanEdit(projectID int, userID int) (bool, error) {
 
 // CanView checks if a user can view a project.
 // Returns true if user is owner OR has any member permission.
-func CanVeiw(projectID int, userID int) (bool, error) {
+func CanView(ctx context.Context, projectID int, userID int) (bool, error) {
 	// check if owner
-	isOwner, err := IsProjectOwner(projectID, userID)
+	isOwner, err := IsProjectOwner(ctx, projectID, userID)
 	if err != nil {
 		return false, err
 	}
@@ -264,7 +262,7 @@ func CanVeiw(projectID int, userID int) (bool, error) {
 	}
 
 	//check if member (any permission)
-	isMember, err := IsMember(projectID, userID)
+	isMember, err := IsMember(ctx, projectID, userID)
 	return isMember, err
 
 }
@@ -279,15 +277,14 @@ func CanVeiw(projectID int, userID int) (bool, error) {
 //
 // Only the project owner should be able to do this.
 // Returns an error if the user is not a member.
-func UpdateMemberPeemission(projectID int, userID int, newPermission string) error {
-	ctx := context.Background()
+func UpdateMemberPermission(ctx context.Context, projectID int, userID int, newPermission string) error {
 	validatePermissions := map[string]bool{
 		models.PermissionOwner:  true,
 		models.PermissionEditor: true,
 		models.PermissionViewer: true,
 	}
 	if !validatePermissions[newPermission] {
-		return fmt.Errorf("invaled Permission: %s", newPermission)
+		return fmt.Errorf("invalid permission: %s", newPermission)
 	}
 	query := `
 		UPDATE project_members 
@@ -296,10 +293,10 @@ func UpdateMemberPeemission(projectID int, userID int, newPermission string) err
 	`
 	result, err := Pool.Exec(ctx, query, newPermission, projectID, userID)
 	if err != nil {
-		return fmt.Errorf("failed to update permission: %v", err)
+		return fmt.Errorf("failed to update permission: %w", err)
 	}
 	RowsAffected := result.RowsAffected()
-	userName, err2 := GetUserByID(userID)
+	userName, err2 := GetUserByID(ctx, userID)
 	//won't happen we already make sure before
 	if err2 != nil {
 
@@ -320,9 +317,7 @@ func UpdateMemberPeemission(projectID int, userID int, newPermission string) err
 // RemoveMemberFromProject removes a user from a project's collaborators.
 // Only the project owner should be able to do this.
 // Returns an error if the user is not a member.
-func RemoveMemberFromProject(projectID int, userID int) error {
-	ctx := context.Background()
-
+func RemoveMemberFromProject(ctx context.Context, projectID int, userID int) error {
 	query := `
 		DELETE FROM project_members
 		WHERE project_id = $1 AND user_id = $2
@@ -330,7 +325,7 @@ func RemoveMemberFromProject(projectID int, userID int) error {
 
 	result, err := Pool.Exec(ctx, query, projectID, userID)
 	if err != nil {
-		return fmt.Errorf("failed to remove member: %v", err)
+		return fmt.Errorf("failed to remove member: %w", err)
 	}
 
 	rowsAffected := result.RowsAffected()
@@ -343,11 +338,11 @@ func RemoveMemberFromProject(projectID int, userID int) error {
 }
 
 // RemoveProjectMember is an alias for RemoveMemberFromProject
-func RemoveProjectMember(projectID int, userID int) error {
-	return RemoveMemberFromProject(projectID, userID)
+func RemoveProjectMember(ctx context.Context, projectID int, userID int) error {
+	return RemoveMemberFromProject(ctx, projectID, userID)
 }
 
-// UpdateProjectMemberPermission is an alias for UpdateMemberPeemission
-func UpdateProjectMemberPermission(projectID int, userID int, permission string) error {
-	return UpdateMemberPeemission(projectID, userID, permission)
+// UpdateProjectMemberPermission is an alias for UpdateMemberPermission
+func UpdateProjectMemberPermission(ctx context.Context, projectID int, userID int, permission string) error {
+	return UpdateMemberPermission(ctx, projectID, userID, permission)
 }

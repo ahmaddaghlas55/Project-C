@@ -19,8 +19,7 @@ import (
 // to add a whole IC use
 //
 //	CreateICPins()
-func CreateICPin(pin *models.ICS_PiNS) error {
-	ctx := context.Background()
+func CreateICPin(ctx context.Context, pin *models.ICS_PiNS) error {
 
 	query := `
 		INSERT INTO ics_pins (ic_id, pin_name, direction, pin_index)
@@ -39,7 +38,7 @@ func CreateICPin(pin *models.ICS_PiNS) error {
 
 	if err != nil {
 		log.Printf("Database error: %v", err)
-		return fmt.Errorf("failed to create IC pin: %v", err)
+		return fmt.Errorf("failed to create IC pin: %w", err)
 	}
 
 	log.Printf("IC pin created successfully with ID: %d", pin.ID_PINS)
@@ -54,8 +53,7 @@ func CreateICPin(pin *models.ICS_PiNS) error {
 // This is much faster than calling CreateICPin multiple times.
 // All pins are added or none (atomic operation)
 // Use this function when you want to add the Whole IC.
-func CreateICPins(pins []models.ICS_PiNS) error {
-	ctx := context.Background()
+func CreateICPins(ctx context.Context, pins []models.ICS_PiNS) error {
 
 	if len(pins) == 0 {
 		return nil
@@ -64,7 +62,7 @@ func CreateICPins(pins []models.ICS_PiNS) error {
 	// Start transaction
 	tx, err := Pool.Begin(ctx)
 	if err != nil {
-		return fmt.Errorf("failed to start transaction: %v", err)
+		return fmt.Errorf("failed to start transaction: %w", err)
 	}
 	defer tx.Rollback(ctx) // if something failed will delete anything added
 
@@ -83,13 +81,13 @@ func CreateICPins(pins []models.ICS_PiNS) error {
 			Scan(&pins[i].ID_PINS, &pins[i].Created_AT)
 
 		if err != nil {
-			return fmt.Errorf("failed to create pin %s: %v", pins[i].Name, err)
+			return fmt.Errorf("failed to create pin %s: %w", pins[i].Name, err)
 		}
 	}
 
 	// Commit transaction
 	if err := tx.Commit(ctx); err != nil { // save all changes permintly
-		return fmt.Errorf("failed to commit transaction: %v", err)
+		return fmt.Errorf("failed to commit transaction: %w", err)
 	}
 
 	log.Printf("Created %d pins for IC %d", len(pins), pins[0].IC_ID)
@@ -102,8 +100,7 @@ func CreateICPins(pins []models.ICS_PiNS) error {
 
 // GetICPinByID retrieves a single pin by its unique ID.
 // Returns nil and an error if no pin with the given ID exists.
-func GetICPinByID(id int) (*models.ICS_PiNS, error) {
-	ctx := context.Background()
+func GetICPinByID(ctx context.Context, id int) (*models.ICS_PiNS, error) {
 	pin := &models.ICS_PiNS{}
 
 	query := `
@@ -116,7 +113,7 @@ func GetICPinByID(id int) (*models.ICS_PiNS, error) {
 		Scan(&pin.ID_PINS, &pin.IC_ID, &pin.Name, &pin.Direction, &pin.Pin_Index, &pin.Created_AT)
 
 	if err != nil {
-		return nil, fmt.Errorf("IC pin not found: %v", err)
+		return nil, fmt.Errorf("IC pin not found: %w", err)
 	}
 
 	return pin, nil
@@ -129,8 +126,7 @@ func GetICPinByID(id int) (*models.ICS_PiNS, error) {
 // GetAllPinsForIC retrieves all pins for a specific IC.
 // Returns an empty slice if the IC has no pins.
 // Results are ordered by pin_index (physical pin order).
-func GetAllPinsForIC(icID int) ([]models.ICS_PiNS, error) {
-	ctx := context.Background()
+func GetAllPinsForIC(ctx context.Context, icID int) ([]models.ICS_PiNS, error) {
 
 	query := `
 		SELECT id, ic_id, pin_name, direction, pin_index, created_at
@@ -141,7 +137,7 @@ func GetAllPinsForIC(icID int) ([]models.ICS_PiNS, error) {
 
 	rows, err := Pool.Query(ctx, query, icID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get IC pins: %v", err)
+		return nil, fmt.Errorf("failed to get IC pins: %w", err)
 	}
 	defer rows.Close()
 
@@ -154,6 +150,9 @@ func GetAllPinsForIC(icID int) ([]models.ICS_PiNS, error) {
 			return nil, err
 		}
 		pins = append(pins, pin)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate IC pins: %w", err)
 	}
 
 	return pins, nil
@@ -170,8 +169,7 @@ func GetAllPinsForIC(icID int) ([]models.ICS_PiNS, error) {
 //   - bidirectional
 //
 // Useful for finding all inputs or outputs of an IC.
-func GetPinsByDirection(icID int, direction string) ([]models.ICS_PiNS, error) {
-	ctx := context.Background()
+func GetPinsByDirection(ctx context.Context, icID int, direction string) ([]models.ICS_PiNS, error) {
 
 	// Validate direction
 	validDirections := map[string]bool{
@@ -193,7 +191,7 @@ func GetPinsByDirection(icID int, direction string) ([]models.ICS_PiNS, error) {
 
 	rows, err := Pool.Query(ctx, query, icID, direction)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get pins by direction: %v", err)
+		return nil, fmt.Errorf("failed to get pins by direction: %w", err)
 	}
 	defer rows.Close()
 
@@ -207,6 +205,9 @@ func GetPinsByDirection(icID int, direction string) ([]models.ICS_PiNS, error) {
 		}
 		pins = append(pins, pin)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate pins by direction: %w", err)
+	}
 
 	return pins, nil
 }
@@ -217,15 +218,14 @@ func GetPinsByDirection(icID int, direction string) ([]models.ICS_PiNS, error) {
 
 // CountPinsForIC returns the total number of pins for an IC.
 // Useful for validation (does pin count match expected?).
-func CountPinsForIC(icID int) (int, error) {
-	ctx := context.Background()
+func CountPinsForIC(ctx context.Context, icID int) (int, error) {
 
 	query := `SELECT COUNT(*) FROM ics_pins WHERE ic_id = $1`
 
 	var count int
 	err := Pool.QueryRow(ctx, query, icID).Scan(&count)
 	if err != nil {
-		return 0, fmt.Errorf("failed to count pins: %v", err)
+		return 0, fmt.Errorf("failed to count pins: %w", err)
 	}
 
 	return count, nil
@@ -238,8 +238,7 @@ func CountPinsForIC(icID int) (int, error) {
 // UpdateICPin updates the details of an existing pin.
 // Fields updated: pin_name, direction, pin_index
 // Note: Changing Pin_Index may fail if new index already exists.
-func UpdateICPin(pin *models.ICS_PiNS) error {
-	ctx := context.Background()
+func UpdateICPin(ctx context.Context, pin *models.ICS_PiNS) error {
 
 	query := `
 		UPDATE ics_pins
@@ -256,7 +255,7 @@ func UpdateICPin(pin *models.ICS_PiNS) error {
 		pin.ID_PINS)   // $4
 
 	if err != nil {
-		return fmt.Errorf("failed to update IC pin: %v", err)
+		return fmt.Errorf("failed to update IC pin: %w", err)
 	}
 
 	rowsAffected := result.RowsAffected()
@@ -274,14 +273,13 @@ func UpdateICPin(pin *models.ICS_PiNS) error {
 
 // DeleteICPin removes a single pin from an IC.
 // This will cascade delete any instance_pins and connections referencing this pin.
-func DeleteICPin(id int) error {
-	ctx := context.Background()
+func DeleteICPin(ctx context.Context, id int) error {
 
 	query := `DELETE FROM ics_pins WHERE id = $1`
 
 	result, err := Pool.Exec(ctx, query, id)
 	if err != nil {
-		return fmt.Errorf("failed to delete IC pin: %v", err)
+		return fmt.Errorf("failed to delete IC pin: %w", err)
 	}
 
 	rowsAffected := result.RowsAffected()
@@ -299,14 +297,13 @@ func DeleteICPin(id int) error {
 
 // DeleteAllPinsForIC removes all pins associated with an IC.
 // Useful when deleting an IC or completely redesigning its pinout.
-func DeleteAllPinsForIC(icID int) error {
-	ctx := context.Background()
+func DeleteAllPinsForIC(ctx context.Context, icID int) error {
 
 	query := `DELETE FROM ics_pins WHERE ic_id = $1`
 
 	result, err := Pool.Exec(ctx, query, icID)
 	if err != nil {
-		return fmt.Errorf("failed to delete IC pins: %v", err)
+		return fmt.Errorf("failed to delete IC pins: %w", err)
 	}
 
 	rowsAffected := result.RowsAffected()
@@ -323,8 +320,8 @@ func DeleteAllPinsForIC(icID int) error {
 //   - Pin count matches expected
 //   - All pin indices are sequential (1, 2, 3, ... N)
 //   - No duplicate pin indices
-func ValidatePinConfiguration(icID int, expectedPinCount int) (bool, error) {
-	pins, err := GetAllPinsForIC(icID)
+func ValidatePinConfiguration(ctx context.Context, icID int, expectedPinCount int) (bool, error) {
+	pins, err := GetAllPinsForIC(ctx, icID)
 	if err != nil {
 		return false, err
 	}

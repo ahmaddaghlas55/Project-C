@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+
 	"projectchand/internal/models"
 )
 
@@ -12,17 +13,16 @@ import (
 //===============================================
 
 // CreateRole creates a new role in the database.
-func CreateRole(r *models.Role) error {
-	ctx := context.Background()
+func CreateRole(ctx context.Context, r *models.Role) error {
 	query := `INSERT INTO role (name) VALUES ($1) RETURNING id`
-	
+
 	log.Printf("Creating role: %s", r.Name)
 	err := Pool.QueryRow(ctx, query, r.Name).Scan(&r.ID)
 	if err != nil {
 		log.Printf("Failed to create role: %v", err)
 		return fmt.Errorf("failed to create role: %w", err)
 	}
-	
+
 	log.Printf("Role created successfully with ID: %d", r.ID)
 	return nil
 }
@@ -33,16 +33,15 @@ func CreateRole(r *models.Role) error {
 
 // GetRoleByID retrieves a single role by its ID.
 // Returns an error if the role does not exist.
-func GetRoleByID(userID int) (*models.Role, error) {
-	ctx := context.Background()
+func GetRoleByID(ctx context.Context, roleID int) (*models.Role, error) {
 	r := &models.Role{}
 
 	query := `SELECT id ,name FROM role WHERE id = $1`
 
-	err := Pool.QueryRow(ctx, query, userID).Scan(&r.ID, &r.Name)
+	err := Pool.QueryRow(ctx, query, roleID).Scan(&r.ID, &r.Name)
 
 	if err != nil {
-		return nil, fmt.Errorf("Role not found id =%d", userID)
+		return nil, fmt.Errorf("role not found id=%d: %w", roleID, err)
 	}
 	return r, nil
 }
@@ -58,14 +57,13 @@ func GetRoleByID(userID int) (*models.Role, error) {
 //   - {2, "admin"}
 //
 // Used for displaying role options in admin panels or forms.
-func GetAllRoles() ([]models.Role, error) {
-	ctx := context.Background()
+func GetAllRoles(ctx context.Context) ([]models.Role, error) {
 	query := `SELECT id, name FROM role ORDER BY id`
 
 	rows, err := Pool.Query(ctx, query)
 
 	if err != nil {
-		return nil, fmt.Errorf("failed to get roles %v", err)
+		return nil, fmt.Errorf("failed to get roles: %w", err)
 	}
 	defer rows.Close()
 
@@ -78,6 +76,9 @@ func GetAllRoles() ([]models.Role, error) {
 		}
 		roles = append(roles, r)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate roles: %w", err)
+	}
 	return roles, nil
 }
 
@@ -87,15 +88,14 @@ func GetAllRoles() ([]models.Role, error) {
 
 // GetRoleByName retrieves a role by its name (e.g., "admin", "user").
 // Returns an error if the role does not exist.
-func GetRoleByName(name string) (*models.Role, error) {
-	ctx := context.Background()
+func GetRoleByName(ctx context.Context, name string) (*models.Role, error) {
 	r := &models.Role{}
 
 	query := `SELECT id ,name FROM role WHERE name = $1`
 
 	err := Pool.QueryRow(ctx, query, name).Scan(&r.ID, &r.Name)
 	if err != nil {
-		return nil, fmt.Errorf("Role Not Fount Name:%s", name)
+		return nil, fmt.Errorf("role not found name=%s: %w", name, err)
 	}
 	return r, nil
 }
@@ -107,8 +107,8 @@ func GetRoleByName(name string) (*models.Role, error) {
 // GetRoleIDByName is a convenience function that returns just the role ID.
 // Useful when you need to assign a role by name.
 // Example: GetRoleIDByName("admin") returns 2
-func GetRoleIDByName(name string) (int, error) {
-	role, err := GetRoleByName(name)
+func GetRoleIDByName(ctx context.Context, name string) (int, error) {
+	role, err := GetRoleByName(ctx, name)
 	if err != nil {
 		return 0, err
 	}

@@ -3,10 +3,13 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
 	"strconv"
+	"strings"
 
 	"projectchand/internal/auth"
 	"projectchand/internal/db"
+	"projectchand/internal/middleware"
 	"projectchand/internal/models"
 
 	"github.com/gin-gonic/gin"
@@ -22,6 +25,7 @@ func main() {
 	log.Println("✅ Database connected successfully")
 
 	r := gin.Default()
+	authMiddleware := middleware.AuthMiddleware()
 
 	// Registration endpoint
 	r.POST("/register", func(c *gin.Context) {
@@ -50,7 +54,7 @@ func main() {
 			DisplayName:  req.DisplayName,
 		}
 
-		if err := db.CreateUser(&user); err != nil {
+		if err := db.CreateUser(c.Request.Context(), &user); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create user"})
 			return
 		}
@@ -77,7 +81,7 @@ func main() {
 		}
 
 		// Get user from database
-		user, err := db.GetUserByEmail(req.Email)
+		user, err := db.GetUserByEmail(c.Request.Context(), req.Email)
 		if err != nil {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid credentials"})
 			return
@@ -89,12 +93,39 @@ func main() {
 			return
 		}
 
+		if err := db.UpdateLastLogin(c.Request.Context(), user.ID); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update last login"})
+			return
+		}
+
+		roles, err := db.GetUserRoles(c.Request.Context(), user.ID)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load user role"})
+			return
+		}
+
+		role := "user"
+		for _, r := range roles {
+			if strings.EqualFold(r.Name, "admin") {
+				role = "admin"
+				break
+			}
+		}
+
+		token, err := auth.GenerateToken(user.ID, role)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate token"})
+			return
+		}
+
 		// Login successful
 		c.JSON(http.StatusOK, gin.H{
 			"message":      "Login successful",
 			"id":           user.ID,
 			"email":        user.Email,
 			"display_name": user.DisplayName,
+			"role":         role,
+			"token":        token,
 		})
 	})
 
@@ -106,7 +137,7 @@ func main() {
 			return
 		}
 
-		user, err := db.GetUserByID(id)
+		user, err := db.GetUserByID(c.Request.Context(), id)
 		if err != nil {
 			c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
 			return
@@ -131,7 +162,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
 			return
 		}
-		projects, err := db.GetAllProjectsByOwner(userID)
+		projects, err := db.GetAllProjectsByOwner(c.Request.Context(), userID)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch projects"})
 			return
@@ -146,7 +177,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid project ID"})
 			return
 		}
-		instances, err := db.GetInstancesByProject(projectID)
+		instances, err := db.GetInstancesByProject(c.Request.Context(), projectID)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch instances"})
 			return
@@ -161,7 +192,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid project ID"})
 			return
 		}
-		connections, err := db.GetConnectionsByProject(projectID)
+		connections, err := db.GetConnectionsByProject(c.Request.Context(), projectID)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch connections"})
 			return
@@ -176,7 +207,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid project ID"})
 			return
 		}
-		members, err := db.GetProjectMembers(projectID)
+		members, err := db.GetProjectMembers(c.Request.Context(), projectID)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch members"})
 			return
@@ -185,13 +216,14 @@ func main() {
 	})
 
 	// Create Project
-	r.POST("/projects", func(c *gin.Context) {
+	r.POST("/projects", authMiddleware, func(c *gin.Context) {
 		var project models.Project
 		if err := c.ShouldBindJSON(&project); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		if err := db.CreateProject(&project); err != nil {
+		project.Owner = c.GetInt("userID")
+		if err := db.CreateProject(c.Request.Context(), &project); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create project"})
 			return
 		}
@@ -205,7 +237,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid project ID"})
 			return
 		}
-		project, err := db.GetProjectByID(id)
+		project, err := db.GetProjectByID(c.Request.Context(), id)
 		if err != nil {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Project not found"})
 			return
@@ -214,7 +246,7 @@ func main() {
 	})
 
 	// Update Project
-	r.PUT("/projects/:project_id", func(c *gin.Context) {
+	r.PUT("/projects/:project_id", authMiddleware, func(c *gin.Context) {
 		id, err := strconv.Atoi(c.Param("project_id"))
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid project ID"})
@@ -226,7 +258,7 @@ func main() {
 			return
 		}
 		project.ID = id
-		if err := db.UpdateProject(&project); err != nil {
+		if err := db.UpdateProject(c.Request.Context(), &project); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update project"})
 			return
 		}
@@ -234,14 +266,14 @@ func main() {
 	})
 
 	// Delete Project
-	r.DELETE("/projects/:project_id", func(c *gin.Context) {
+	r.DELETE("/projects/:project_id", authMiddleware, func(c *gin.Context) {
 		id, err := strconv.Atoi(c.Param("project_id"))
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid project ID"})
 			return
 		}
-		ownerID, _ := strconv.Atoi(c.Query("owner_id"))
-		if err := db.DeleteProject(id, ownerID); err != nil {
+		ownerID := c.GetInt("userID")
+		if err := db.DeleteProject(c.Request.Context(), id, ownerID); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete project"})
 			return
 		}
@@ -259,7 +291,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
 			return
 		}
-		ics, err := db.GetAllICSByOwner(userID)
+		ics, err := db.GetAllICSByOwner(c.Request.Context(), userID)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch ICs"})
 			return
@@ -274,7 +306,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid IC ID"})
 			return
 		}
-		pins, err := db.GetAllPinsForIC(icID)
+		pins, err := db.GetAllPinsForIC(c.Request.Context(), icID)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch pins"})
 			return
@@ -289,7 +321,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid IC ID"})
 			return
 		}
-		pins, err := db.GetPinsWithLayoutForIC(icID)
+		pins, err := db.GetPinsWithLayoutForIC(c.Request.Context(), icID)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch pins with layout"})
 			return
@@ -298,13 +330,14 @@ func main() {
 	})
 
 	// Create IC
-	r.POST("/ics", func(c *gin.Context) {
+	r.POST("/ics", authMiddleware, func(c *gin.Context) {
 		var ic models.ICS
 		if err := c.ShouldBindJSON(&ic); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		if err := db.CreateIc(&ic); err != nil {
+		ic.Owner = c.GetInt("userID")
+		if err := db.CreateIc(c.Request.Context(), &ic); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create IC"})
 			return
 		}
@@ -318,7 +351,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid IC ID"})
 			return
 		}
-		ic, err := db.GetIcByID(id)
+		ic, err := db.GetIcByID(c.Request.Context(), id)
 		if err != nil {
 			c.JSON(http.StatusNotFound, gin.H{"error": "IC not found"})
 			return
@@ -327,7 +360,7 @@ func main() {
 	})
 
 	// Update IC
-	r.PUT("/ics/:ic_id", func(c *gin.Context) {
+	r.PUT("/ics/:ic_id", authMiddleware, func(c *gin.Context) {
 		id, err := strconv.Atoi(c.Param("ic_id"))
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid IC ID"})
@@ -339,7 +372,7 @@ func main() {
 			return
 		}
 		ic.ID = id
-		if err := db.UpdateIC(&ic); err != nil {
+		if err := db.UpdateIC(c.Request.Context(), &ic); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update IC"})
 			return
 		}
@@ -347,14 +380,14 @@ func main() {
 	})
 
 	// Delete IC
-	r.DELETE("/ics/:ic_id", func(c *gin.Context) {
+	r.DELETE("/ics/:ic_id", authMiddleware, func(c *gin.Context) {
 		id, err := strconv.Atoi(c.Param("ic_id"))
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid IC ID"})
 			return
 		}
-		ownerID, _ := strconv.Atoi(c.Query("owner_id"))
-		if err := db.DeleteIC(id, ownerID); err != nil {
+		ownerID := c.GetInt("userID")
+		if err := db.DeleteIC(c.Request.Context(), id, ownerID); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete IC"})
 			return
 		}
@@ -372,7 +405,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid pin ID"})
 			return
 		}
-		layout, err := db.GetPinLayoutByPinID(pinID)
+		layout, err := db.GetPinLayoutByPinID(c.Request.Context(), pinID)
 		if err != nil {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Pin layout not found"})
 			return
@@ -381,13 +414,13 @@ func main() {
 	})
 
 	// Create IC Pin
-	r.POST("/ic-pins", func(c *gin.Context) {
+	r.POST("/ic-pins", authMiddleware, func(c *gin.Context) {
 		var pin models.ICS_PiNS
 		if err := c.ShouldBindJSON(&pin); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		if err := db.CreateICPin(&pin); err != nil {
+		if err := db.CreateICPin(c.Request.Context(), &pin); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create IC pin"})
 			return
 		}
@@ -401,7 +434,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid pin ID"})
 			return
 		}
-		pin, err := db.GetICPinByID(id)
+		pin, err := db.GetICPinByID(c.Request.Context(), id)
 		if err != nil {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Pin not found"})
 			return
@@ -410,7 +443,7 @@ func main() {
 	})
 
 	// Update IC Pin
-	r.PUT("/ic-pins/:pin_id", func(c *gin.Context) {
+	r.PUT("/ic-pins/:pin_id", authMiddleware, func(c *gin.Context) {
 		id, err := strconv.Atoi(c.Param("pin_id"))
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid pin ID"})
@@ -422,7 +455,7 @@ func main() {
 			return
 		}
 		pin.ID_PINS = id
-		if err := db.UpdateICPin(&pin); err != nil {
+		if err := db.UpdateICPin(c.Request.Context(), &pin); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update pin"})
 			return
 		}
@@ -430,13 +463,13 @@ func main() {
 	})
 
 	// Delete IC Pin
-	r.DELETE("/ic-pins/:pin_id", func(c *gin.Context) {
+	r.DELETE("/ic-pins/:pin_id", authMiddleware, func(c *gin.Context) {
 		id, err := strconv.Atoi(c.Param("pin_id"))
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid pin ID"})
 			return
 		}
-		if err := db.DeleteICPin(id); err != nil {
+		if err := db.DeleteICPin(c.Request.Context(), id); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete pin"})
 			return
 		}
@@ -448,13 +481,13 @@ func main() {
 	// ========================================================================
 
 	// Create IC Pin Layout
-	r.POST("/ic-pin-layouts", func(c *gin.Context) {
+	r.POST("/ic-pin-layouts", authMiddleware, func(c *gin.Context) {
 		var layout models.ICPinLayout
 		if err := c.ShouldBindJSON(&layout); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		if err := db.CreatePinLayout(&layout); err != nil {
+		if err := db.CreatePinLayout(c.Request.Context(), &layout); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create pin layout"})
 			return
 		}
@@ -462,7 +495,7 @@ func main() {
 	})
 
 	// Update IC Pin Layout
-	r.PUT("/ic-pin-layouts/:id", func(c *gin.Context) {
+	r.PUT("/ic-pin-layouts/:id", authMiddleware, func(c *gin.Context) {
 		id, err := strconv.Atoi(c.Param("id"))
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid layout ID"})
@@ -474,7 +507,7 @@ func main() {
 			return
 		}
 		layout.ID = id
-		if err := db.UpdatePinLayout(&layout); err != nil {
+		if err := db.UpdatePinLayout(c.Request.Context(), &layout); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update pin layout"})
 			return
 		}
@@ -482,13 +515,13 @@ func main() {
 	})
 
 	// Delete IC Pin Layout
-	r.DELETE("/ic-pin-layouts/:id", func(c *gin.Context) {
+	r.DELETE("/ic-pin-layouts/:id", authMiddleware, func(c *gin.Context) {
 		id, err := strconv.Atoi(c.Param("id"))
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid layout ID"})
 			return
 		}
-		if err := db.DeletePinLayout(id); err != nil {
+		if err := db.DeletePinLayout(c.Request.Context(), id); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete pin layout"})
 			return
 		}
@@ -506,7 +539,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid instance ID"})
 			return
 		}
-		pins, err := db.GetInstancePinsByInstance(instanceID)
+		pins, err := db.GetInstancePinsByInstance(c.Request.Context(), instanceID)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch instance pins"})
 			return
@@ -515,13 +548,13 @@ func main() {
 	})
 
 	// Delete Instance Pins by Instance (nested route - BEFORE /project-instances/:id)
-	r.DELETE("/project-instances/:instance_id/pins", func(c *gin.Context) {
+	r.DELETE("/project-instances/:instance_id/pins", authMiddleware, func(c *gin.Context) {
 		instanceID, err := strconv.Atoi(c.Param("instance_id"))
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid instance ID"})
 			return
 		}
-		if err := db.DeleteInstancePinsByInstance(instanceID); err != nil {
+		if err := db.DeleteInstancePinsByInstance(c.Request.Context(), instanceID); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete instance pins"})
 			return
 		}
@@ -529,7 +562,7 @@ func main() {
 	})
 
 	// Update Instance Position (nested route - BEFORE /project-instances/:instance_id)
-	r.PUT("/project-instances/:instance_id/position", func(c *gin.Context) {
+	r.PUT("/project-instances/:instance_id/position", authMiddleware, func(c *gin.Context) {
 		id, err := strconv.Atoi(c.Param("instance_id"))
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid instance ID"})
@@ -544,7 +577,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		if err := db.UpdateInstancePosition(id, req.X, req.Y, req.Rotation); err != nil {
+		if err := db.UpdateInstancePosition(c.Request.Context(), id, req.X, req.Y, req.Rotation); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update position"})
 			return
 		}
@@ -552,7 +585,7 @@ func main() {
 	})
 
 	// Update Instance Label (nested route - BEFORE /project-instances/:instance_id)
-	r.PUT("/project-instances/:instance_id/label", func(c *gin.Context) {
+	r.PUT("/project-instances/:instance_id/label", authMiddleware, func(c *gin.Context) {
 		id, err := strconv.Atoi(c.Param("instance_id"))
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid instance ID"})
@@ -565,7 +598,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		if err := db.UpdateInstanceLabel(id, req.Label); err != nil {
+		if err := db.UpdateInstanceLabel(c.Request.Context(), id, req.Label); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update label"})
 			return
 		}
@@ -573,13 +606,13 @@ func main() {
 	})
 
 	// Create Project Instance
-	r.POST("/project-instances", func(c *gin.Context) {
+	r.POST("/project-instances", authMiddleware, func(c *gin.Context) {
 		var instance models.ProjectInstance
 		if err := c.ShouldBindJSON(&instance); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		if err := db.CreateInstance(&instance); err != nil {
+		if err := db.CreateInstance(c.Request.Context(), &instance); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create instance"})
 			return
 		}
@@ -593,7 +626,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid instance ID"})
 			return
 		}
-		instance, err := db.GetInstanceByID(id)
+		instance, err := db.GetInstanceByID(c.Request.Context(), id)
 		if err != nil {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Instance not found"})
 			return
@@ -602,14 +635,14 @@ func main() {
 	})
 
 	// Delete Project Instance
-	r.DELETE("/project-instances/:instance_id", func(c *gin.Context) {
+	r.DELETE("/project-instances/:instance_id", authMiddleware, func(c *gin.Context) {
 		id, err := strconv.Atoi(c.Param("instance_id"))
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid instance ID"})
 			return
 		}
 		projectID, _ := strconv.Atoi(c.Query("project_id"))
-		if err := db.DeleteInstance(id, projectID); err != nil {
+		if err := db.DeleteInstance(c.Request.Context(), id, projectID); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete instance"})
 			return
 		}
@@ -621,13 +654,13 @@ func main() {
 	// ========================================================================
 
 	// Create Instance Pin
-	r.POST("/instance-pins", func(c *gin.Context) {
+	r.POST("/instance-pins", authMiddleware, func(c *gin.Context) {
 		var pin models.InstancePin
 		if err := c.ShouldBindJSON(&pin); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		if err := db.CreateInstancePin(&pin); err != nil {
+		if err := db.CreateInstancePin(c.Request.Context(), &pin); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create instance pin"})
 			return
 		}
@@ -641,7 +674,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid pin ID"})
 			return
 		}
-		pin, err := db.GetInstancePinByID(id)
+		pin, err := db.GetInstancePinByID(c.Request.Context(), id)
 		if err != nil {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Instance pin not found"})
 			return
@@ -654,13 +687,13 @@ func main() {
 	// ========================================================================
 
 	// Create Connection
-	r.POST("/project-connections", func(c *gin.Context) {
+	r.POST("/project-connections", authMiddleware, func(c *gin.Context) {
 		var conn models.ProjectConnection
 		if err := c.ShouldBindJSON(&conn); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		if err := db.CreateConnection(&conn); err != nil {
+		if err := db.CreateConnection(c.Request.Context(), &conn); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create connection"})
 			return
 		}
@@ -674,7 +707,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid connection ID"})
 			return
 		}
-		conn, err := db.GetConnectionByID(id)
+		conn, err := db.GetConnectionByID(c.Request.Context(), id)
 		if err != nil {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Connection not found"})
 			return
@@ -683,14 +716,14 @@ func main() {
 	})
 
 	// Delete Connection
-	r.DELETE("/project-connections/:id", func(c *gin.Context) {
+	r.DELETE("/project-connections/:id", authMiddleware, func(c *gin.Context) {
 		id, err := strconv.Atoi(c.Param("id"))
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid connection ID"})
 			return
 		}
 		projectID, _ := strconv.Atoi(c.Query("project_id"))
-		if err := db.DeleteConnection(id, projectID); err != nil {
+		if err := db.DeleteConnection(c.Request.Context(), id, projectID); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete connection"})
 			return
 		}
@@ -702,13 +735,13 @@ func main() {
 	// ========================================================================
 
 	// Create Role
-	r.POST("/roles", func(c *gin.Context) {
+	r.POST("/roles", authMiddleware, func(c *gin.Context) {
 		var role models.Role
 		if err := c.ShouldBindJSON(&role); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		if err := db.CreateRole(&role); err != nil {
+		if err := db.CreateRole(c.Request.Context(), &role); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create role"})
 			return
 		}
@@ -717,7 +750,7 @@ func main() {
 
 	// Get All Roles
 	r.GET("/roles", func(c *gin.Context) {
-		roles, err := db.GetAllRoles()
+		roles, err := db.GetAllRoles(c.Request.Context())
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch roles"})
 			return
@@ -732,7 +765,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid role ID"})
 			return
 		}
-		role, err := db.GetRoleByID(id)
+		role, err := db.GetRoleByID(c.Request.Context(), id)
 		if err != nil {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Role not found"})
 			return
@@ -751,7 +784,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
 			return
 		}
-		roles, err := db.GetUserRoles(userID)
+		roles, err := db.GetUserRoles(c.Request.Context(), userID)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch user roles"})
 			return
@@ -760,7 +793,7 @@ func main() {
 	})
 
 	// Assign Role to User
-	r.POST("/user-roles", func(c *gin.Context) {
+	r.POST("/user-roles", authMiddleware, func(c *gin.Context) {
 		var req struct {
 			UserID int `json:"user_id" binding:"required"`
 			RoleID int `json:"role_id" binding:"required"`
@@ -769,7 +802,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		if err := db.AssignRoleToUser(req.UserID, req.RoleID); err != nil {
+		if err := db.AssignRoleToUser(c.Request.Context(), req.UserID, req.RoleID); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to assign role"})
 			return
 		}
@@ -777,10 +810,10 @@ func main() {
 	})
 
 	// Remove Role from User
-	r.DELETE("/user-roles", func(c *gin.Context) {
-		userID, _ := strconv.Atoi(c.Query("user_id"))
+	r.DELETE("/user-roles", authMiddleware, func(c *gin.Context) {
+		userID := c.GetInt("userID")
 		roleID, _ := strconv.Atoi(c.Query("role_id"))
-		if err := db.RemoveRoleFromUser(userID, roleID); err != nil {
+		if err := db.RemoveRoleFromUser(c.Request.Context(), userID, roleID); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to remove role"})
 			return
 		}
@@ -792,18 +825,19 @@ func main() {
 	// ========================================================================
 
 	// Add Project Member
-	r.POST("/project-members", func(c *gin.Context) {
+	r.POST("/project-members", authMiddleware, func(c *gin.Context) {
 		var req struct {
 			ProjectID  int    `json:"project_id" binding:"required"`
 			UserID     int    `json:"user_id" binding:"required"`
 			Permission string `json:"permission" binding:"required"`
-			AddedBy    int    `json:"added_by" binding:"required"`
+			AddedBy    int    `json:"added_by"`
 		}
 		if err := c.ShouldBindJSON(&req); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		if err := db.AddMemberToProject(req.ProjectID, req.UserID, req.Permission, req.AddedBy); err != nil {
+		req.AddedBy = c.GetInt("userID")
+		if err := db.AddMemberToProject(c.Request.Context(), req.ProjectID, req.UserID, req.Permission, req.AddedBy); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to add project member"})
 			return
 		}
@@ -811,7 +845,7 @@ func main() {
 	})
 
 	// Update Project Member Permission
-	r.PUT("/project-members", func(c *gin.Context) {
+	r.PUT("/project-members", authMiddleware, func(c *gin.Context) {
 		var req struct {
 			ProjectID  int    `json:"project_id" binding:"required"`
 			UserID     int    `json:"user_id" binding:"required"`
@@ -821,7 +855,7 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		if err := db.UpdateProjectMemberPermission(req.ProjectID, req.UserID, req.Permission); err != nil {
+		if err := db.UpdateProjectMemberPermission(c.Request.Context(), req.ProjectID, req.UserID, req.Permission); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update permission"})
 			return
 		}
@@ -829,16 +863,32 @@ func main() {
 	})
 
 	// Remove Project Member
-	r.DELETE("/project-members", func(c *gin.Context) {
+	r.DELETE("/project-members", authMiddleware, func(c *gin.Context) {
 		projectID, _ := strconv.Atoi(c.Query("project_id"))
-		userID, _ := strconv.Atoi(c.Query("user_id"))
-		if err := db.RemoveProjectMember(projectID, userID); err != nil {
+		userID := c.GetInt("userID")
+		if rawUserID := c.Query("user_id"); rawUserID != "" {
+			parsedUserID, err := strconv.Atoi(rawUserID)
+			if err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
+				return
+			}
+			userID = parsedUserID
+		}
+		if err := db.RemoveProjectMember(c.Request.Context(), projectID, userID); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to remove member"})
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{"message": "Member removed successfully"})
 	})
 
-	log.Println("🚀 Server starting on :8080")
-	r.Run(":8080")
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = os.Getenv("SERVER_PORT")
+	}
+	if port == "" {
+		port = "8080"
+	}
+
+	log.Printf("🚀 Server starting on :%s", port)
+	r.Run(":" + port)
 }

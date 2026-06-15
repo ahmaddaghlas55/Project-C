@@ -2,6 +2,8 @@ package db
 
 import (
 	"context"
+	"errors"
+	"os"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -12,7 +14,13 @@ var Pool *pgxpool.Pool
 //CRUD = Create, Read, Update, Delete
 
 func Connect() error {
-	dsn := "postgres://ahmadd:ahmad123@192.168.1.13:5432/projectchand"
+	dsn := os.Getenv("DB_DSN")
+	if dsn == "" {
+		dsn = os.Getenv("DATABASE_URL")
+	}
+	if dsn == "" {
+		return errors.New("database DSN is not configured")
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 

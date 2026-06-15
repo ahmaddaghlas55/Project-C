@@ -14,9 +14,7 @@ import (
 // CreateProject creates a new project in the database.
 // The owner field must be set before calling this function.
 // Returns an error if project name already exists for this user.
-func CreateProject(p *models.Project) error {
-	ctx := context.Background()
-
+func CreateProject(ctx context.Context, p *models.Project) error {
 	query := `
 		INSERT INTO projects (owner , project_name , description,project_type,category,is_public)
 		VALUES ($1,$2,$3,$4,$5,$6)
@@ -33,7 +31,7 @@ func CreateProject(p *models.Project) error {
 
 	if err != nil {
 		log.Printf("DataBase error : %v", err)
-		return fmt.Errorf("failed to create project: %v", err)
+		return fmt.Errorf("failed to create project: %w", err)
 	}
 	log.Printf("Project created successfully with ID: %d at %s", p.ID, p.CreatedAt.Format("2006-01-02 15:04:05"))
 	return nil
@@ -45,8 +43,7 @@ func CreateProject(p *models.Project) error {
 
 // GetProjectByID retrieves a single project by its unique ID.
 // Returns nil and an error if no project with the given ID exists.
-func GetProjectByID(projID int) (*models.Project, error) {
-	ctx := context.Background()
+func GetProjectByID(ctx context.Context, projID int) (*models.Project, error) {
 	p := &models.Project{}
 
 	query := `
@@ -61,7 +58,7 @@ func GetProjectByID(projID int) (*models.Project, error) {
 			&p.Category, &p.IsPublic, &p.CreatedAt, &p.UpdatedAt)
 
 	if err != nil {
-		return nil, fmt.Errorf("project not found : %v", err)
+		return nil, fmt.Errorf("project not found: %w", err)
 	}
 	return p, nil
 }
@@ -73,9 +70,7 @@ func GetProjectByID(projID int) (*models.Project, error) {
 // GetAllProjectsByOwner retrieves all projects owned by a specific user.
 // Returns an empty slice if the user has no projects.
 // Results are ordered by creation date (newest first).
-func GetAllProjectsByOwner(ownerID int) ([]models.Project, error) {
-	ctx := context.Background()
-
+func GetAllProjectsByOwner(ctx context.Context, ownerID int) ([]models.Project, error) {
 	query := `
 	SELECT id, owner, project_name, description, project_type, 
 		    category, is_public, created_at, updated_at
@@ -86,7 +81,7 @@ func GetAllProjectsByOwner(ownerID int) ([]models.Project, error) {
 	rows, err := Pool.Query(ctx, query, ownerID)
 
 	if err != nil {
-		return nil, fmt.Errorf("failed to get projects: %v", err)
+		return nil, fmt.Errorf("failed to get projects: %w", err)
 	}
 	defer rows.Close()
 	var projects []models.Project
@@ -98,6 +93,9 @@ func GetAllProjectsByOwner(ownerID int) ([]models.Project, error) {
 			return nil, err
 		}
 		projects = append(projects, p)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate projects: %w", err)
 	}
 	return projects, nil
 }
@@ -109,8 +107,7 @@ func GetAllProjectsByOwner(ownerID int) ([]models.Project, error) {
 // GetProjectsByCategory retrieves projects filtered by category and owner.
 // Category examples: 'arithmetic', 'memory', 'control', etc.
 // Returns an empty slice if no projects match.
-func GetProjectByType(ownerID int, projectType string) ([]models.Project, error) {
-	ctx := context.Background()
+func GetProjectByType(ctx context.Context, ownerID int, projectType string) ([]models.Project, error) {
 
 	query := `
 		SELECT id, owner, project_name, description, project_type, 
@@ -121,7 +118,7 @@ func GetProjectByType(ownerID int, projectType string) ([]models.Project, error)
 	`
 	rows, err := Pool.Query(ctx, query, ownerID, projectType)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get Projects by type: %v", err)
+		return nil, fmt.Errorf("failed to get projects by type: %w", err)
 	}
 	defer rows.Close()
 	var projects []models.Project
@@ -136,6 +133,9 @@ func GetProjectByType(ownerID int, projectType string) ([]models.Project, error)
 
 		projects = append(projects, p)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate projects by type: %w", err)
+	}
 	return projects, nil
 }
 
@@ -146,8 +146,7 @@ func GetProjectByType(ownerID int, projectType string) ([]models.Project, error)
 // GetProjectsByCategory retrieves projects filtered by category and owner.
 // Category examples: 'arithmetic', 'memory', 'control', etc.
 // Returns an empty slice if no projects match.
-func GetProjectsByCategorty(ownerID int, category string) ([]models.Project, error) {
-	ctx := context.Background()
+func GetProjectsByCategory(ctx context.Context, ownerID int, category string) ([]models.Project, error) {
 
 	query := `
 		SELECT id, owner ,project_name , description , project_type,
@@ -159,7 +158,7 @@ func GetProjectsByCategorty(ownerID int, category string) ([]models.Project, err
 	rows, err := Pool.Query(ctx, query, ownerID, category)
 
 	if err != nil {
-		return nil, fmt.Errorf("failed to get projects by category:%v", err)
+		return nil, fmt.Errorf("failed to get projects by category: %w", err)
 	}
 	defer rows.Close() // turn off statment after func returns data (clean up)
 	var projects []models.Project
@@ -172,6 +171,9 @@ func GetProjectsByCategorty(ownerID int, category string) ([]models.Project, err
 		}
 		projects = append(projects, p)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate projects by category: %w", err)
+	}
 	return projects, nil
 }
 
@@ -182,9 +184,7 @@ func GetProjectsByCategorty(ownerID int, category string) ([]models.Project, err
 // GetPublicProjects retrieves all publicly available projects.
 // Used for browsing the community library of shared projects.
 // Results are ordered by name alphabetically.
-func GetPublicProjects() ([]models.Project, error) {
-	ctx := context.Background()
-
+func GetPublicProjects(ctx context.Context) ([]models.Project, error) {
 	query := `
 		SELECT id, owner, project_name, description, project_type, 
 		       category, created_at
@@ -195,7 +195,7 @@ func GetPublicProjects() ([]models.Project, error) {
 
 	rows, err := Pool.Query(ctx, query)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get public projects: %v", err)
+		return nil, fmt.Errorf("failed to get public projects: %w", err)
 	}
 	defer rows.Close()
 
@@ -209,6 +209,9 @@ func GetPublicProjects() ([]models.Project, error) {
 		}
 		projects = append(projects, p)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate public projects: %w", err)
+	}
 
 	return projects, nil
 }
@@ -220,9 +223,7 @@ func GetPublicProjects() ([]models.Project, error) {
 // GetPublicComponents retrieves all public projects marked as reusable components.
 // These are projects that can be dragged into other projects.
 // Results are ordered by category and name.
-func GetPublicComponents() ([]models.Project, error) {
-	ctx := context.Background()
-
+func GetPublicComponents(ctx context.Context) ([]models.Project, error) {
 	query := `
 		SELECT id, owner, project_name, description, category, created_at
 		FROM projects
@@ -232,7 +233,7 @@ func GetPublicComponents() ([]models.Project, error) {
 
 	rows, err := Pool.Query(ctx, query)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get public components: %v", err)
+		return nil, fmt.Errorf("failed to get public components: %w", err)
 	}
 	defer rows.Close()
 
@@ -246,6 +247,9 @@ func GetPublicComponents() ([]models.Project, error) {
 		}
 		projects = append(projects, p)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate public components: %w", err)
+	}
 
 	return projects, nil
 }
@@ -257,9 +261,7 @@ func GetPublicComponents() ([]models.Project, error) {
 // SearchProjects searches for projects by name (case-insensitive partial match).
 //   - If ownerID > 0: searches only that user's projects
 //   - If ownerID = 0: searches all public projects
-func SearchProject(searchTerm string, ownerID int) ([]models.Project, error) {
-
-	ctx := context.Background()
+func SearchProject(ctx context.Context, searchTerm string, ownerID int) ([]models.Project, error) {
 
 	var query string
 	var args []interface{}
@@ -285,7 +287,7 @@ func SearchProject(searchTerm string, ownerID int) ([]models.Project, error) {
 	rows, err := Pool.Query(ctx, query, args...)
 
 	if err != nil {
-		return nil, fmt.Errorf("faild to search for projects:%v", err)
+		return nil, fmt.Errorf("failed to search for projects: %w", err)
 	}
 	defer rows.Close()
 
@@ -306,6 +308,9 @@ func SearchProject(searchTerm string, ownerID int) ([]models.Project, error) {
 			}
 		}
 		projects = append(projects, p)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate searched projects: %w", err)
 	}
 	return projects, nil
 }
@@ -329,9 +334,7 @@ func SearchProject(searchTerm string, ownerID int) ([]models.Project, error) {
 //   - is_public (use UpdateProjectVisibility)
 //
 // Returns an error if the project is not found.
-func UpdateProject(p *models.Project) error {
-	ctx := context.Background()
-
+func UpdateProject(ctx context.Context, p *models.Project) error {
 	query := `
 		UPDATE projects
 		SET project_name = $1,
@@ -349,7 +352,7 @@ func UpdateProject(p *models.Project) error {
 		p.ID)          // $5
 
 	if err != nil {
-		return fmt.Errorf("faild to update project: %v", err)
+		return fmt.Errorf("failed to update project: %w", err)
 	}
 
 	rowAffected := result.RowsAffected()
@@ -368,9 +371,7 @@ func UpdateProject(p *models.Project) error {
 // UpdateProjectVisibility changes the public/private status of a project.
 // Set isPublic to true to make project visible to all users.
 // Set isPublic to false to make project private (owner only).
-func UpdateProjectVisibility(projectID int, isPublic bool) error {
-	ctx := context.Background()
-
+func UpdateProjectVisibility(ctx context.Context, projectID int, isPublic bool) error {
 	query := `
 		UPDATE projects
 		SET is_public = $1,
@@ -380,7 +381,7 @@ func UpdateProjectVisibility(projectID int, isPublic bool) error {
 
 	result, err := Pool.Exec(ctx, query, isPublic, projectID)
 	if err != nil {
-		return fmt.Errorf("failed to update project visibility: %v", err)
+		return fmt.Errorf("failed to update project visibility: %w", err)
 	}
 
 	rowsAffected := result.RowsAffected()
@@ -396,14 +397,13 @@ func UpdateProjectVisibility(projectID int, isPublic bool) error {
 // DELETE
 // ========================================
 
-func DeleteProject(ID int, ownerID int) error {
-	ctx := context.Background()
+func DeleteProject(ctx context.Context, ID int, ownerID int) error {
 	//check id proj exsist and user own it
 	var actualOwner int
 	checkQuery := `SELECT owner FROM projects WHERE id =$1`
 	err := Pool.QueryRow(ctx, checkQuery, ID).Scan(&actualOwner)
 	if err != nil {
-		return fmt.Errorf("project not found: %v", err)
+		return fmt.Errorf("project not found: %w", err)
 	}
 	if actualOwner != ownerID {
 		return fmt.Errorf("permission denied: you don't own this project")
@@ -412,9 +412,9 @@ func DeleteProject(ID int, ownerID int) error {
 	DeleteQuery := `DELETE FROM projects WHERE id = $1`
 	_, err = Pool.Exec(ctx, DeleteQuery, ID)
 	if err != nil {
-		return fmt.Errorf("Failed to delete Project %v", err)
+		return fmt.Errorf("failed to delete project: %w", err)
 	}
-	ownerName, err2 := GetUserByID(ownerID)
+	ownerName, err2 := GetUserByID(ctx, ownerID)
 	//won't happen we already make sure before
 	if err2 != nil {
 
@@ -434,9 +434,7 @@ func DeleteProject(ID int, ownerID int) error {
 // GetMyComponents retrieves all reusable components owned by a user.
 // These are projects with type='component' that can be used in other projects.
 // Results are grouped by category for easy browsing.
-func GetMyComponents(ownerID int) ([]models.Project, error) {
-	ctx := context.Background()
-
+func GetMyComponents(ctx context.Context, ownerID int) ([]models.Project, error) {
 	query := `
 		SELECT id, owner, project_name, description, category, created_at
 		FROM projects
@@ -446,7 +444,7 @@ func GetMyComponents(ownerID int) ([]models.Project, error) {
 
 	rows, err := Pool.Query(ctx, query, ownerID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get components: %v", err)
+		return nil, fmt.Errorf("failed to get components: %w", err)
 	}
 	defer rows.Close()
 
@@ -459,6 +457,9 @@ func GetMyComponents(ownerID int) ([]models.Project, error) {
 			return nil, err
 		}
 		projects = append(projects, p)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate components: %w", err)
 	}
 
 	return projects, nil
