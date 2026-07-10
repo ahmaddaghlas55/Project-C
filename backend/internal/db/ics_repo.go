@@ -117,6 +117,7 @@ func UpdateIC(ctx context.Context, ic *models.ICS) error {
 //	the verified_at timestamp is automatically set.
 //
 // Returns an error if the status is invalid or IC is not found.
+
 func UpdateICVerificationStatus(ctx context.Context, icID int, status string) error {
 	// Validate status
 	validStatuses := map[string]bool{

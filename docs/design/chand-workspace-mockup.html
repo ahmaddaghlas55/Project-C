@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chand — Workspace Mockup</title>
+  <style>
+    :root {
+      --bg-app: #0f1115;
+      --bg-panel: #151922;
+      --bg-panel-elev: #1a1f2b;
+      --bg-canvas: #0d1016;
+
+      --text-1: #f5f7fb;
+      --text-2: #a9b2c7;
+      --text-3: #7e879b;
+
+      --border-1: #272d3a;
+      --border-2: #222836;
+
+      --accent: #4f8cff;
+      --accent-soft: rgba(79, 140, 255, 0.18);
+
+      --success: #35c48a;
+      --warning: #e7b04b;
+      --danger: #e16d6d;
+
+      --radius-sm: 10px;
+      --radius-md: 12px;
+      --radius-lg: 14px;
+
+      --shadow-soft: 0 2px 10px rgba(0, 0, 0, 0.22);
+
+      --topbar-h: 64px;
+      --statusbar-h: 30px;
+      --left-w: 280px;
+      --right-w: 320px;
+      --bottom-h: 220px;
+      --tool-rail-w: 52px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg-app);
+      color: var(--text-1);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+
+    body {
+      overflow: hidden;
+    }
+
+    .app {
+      height: 100vh;
+      display: grid;
+      grid-template-rows: var(--topbar-h) 1fr var(--statusbar-h);
+    }
+
+    /* Top Nav */
+    .topbar {
+      border-bottom: 1px solid var(--border-1);
+      background: rgba(21, 25, 34, 0.92);
+      backdrop-filter: blur(6px);
+      display: grid;
+      grid-template-columns: auto 1fr auto auto;
+      gap: 14px;
+      align-items: center;
+      padding: 0 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 220px;
+    }
+
+    .logo {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      color: #fff;
+      box-shadow: var(--shadow-soft);
+      letter-spacing: 0.2px;
+    }
+
+    .project {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .project .name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-1);
+    }
+
+    .project .save {
+      font-size: 12px;
+      color: var(--success);
+      margin-top: 3px;
+    }
+
+    .actions, .user-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 1px solid var(--border-1);
+      background: var(--bg-panel-elev);
+      color: var(--text-2);
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .btn:hover { border-color: #334056; color: var(--text-1); }
+    .btn.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .search {
+      width: 240px;
+      height: 36px;
+      border: 1px solid var(--border-1);
+      border-radius: 10px;
+      background: var(--bg-panel-elev);
+      color: var(--text-2);
+      padding: 0 12px;
+      font-size: 12px;
+      outline: none;
+    }
+    .search:focus { border-color: var(--accent); }
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      background: #2a3244;
+      border: 1px solid var(--border-1);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      color: var(--text-2);
+      font-weight: 700;
+    }
+
+    /* Main zone */
+    .main {
+      min-height: 0;
+      display: grid;
+      grid-template-rows: 1fr var(--bottom-h);
+      background: var(--bg-app);
+    }
+
+    .workspace {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: var(--left-w) 1fr var(--right-w);
+      gap: 0;
+    }
+
+    .panel {
+      border-right: 1px solid var(--border-1);
+      background: linear-gradient(180deg, rgba(26,31,43,0.95), rgba(21,25,34,0.95));
+      overflow: auto;
+    }
+
+    .panel.right {
+      border-right: none;
+      border-left: 1px solid var(--border-1);
+    }
+
+    .panel-header {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: rgba(21,25,34,0.95);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid var(--border-2);
+      padding: 12px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-section {
+      padding: 12px;
+      border-bottom: 1px solid var(--border-2);
+    }
+
+    .section-title {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .component-search {
+      width: 100%;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border-1);
+      background: var(--bg-panel-elev);
+      color: var(--text-2);
+      padding: 0 10px;
+      font-size: 12px;
+      outline: none;
+      margin-bottom: 10px;
+    }
+
+    .component-grid {
+      display: grid;
+      gap: 8px;
+    }
+
+    .component-card {
+      border: 1px solid var(--border-1);
+      background: var(--bg-panel);
+      border-radius: 12px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 34px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      cursor: grab;
+      transition: 0.15s ease;
+    }
+
+    .component-card:hover {
+      border-color: #334056;
+      transform: translateY(-1px);
+    }
+
+    .sym {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border-1);
+      display: grid;
+      place-items: center;
+      color: var(--text-2);
+      font-size: 11px;
+      font-weight: 700;
+      background: #171c27;
+    }
+
+    .component-card .meta {
+      min-width: 0;
+    }
+
+    .component-card .name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-1);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .component-card .sub {
+      font-size: 11px;
+      color: var(--text-3);
+      margin-top: 2px;
+    }
+
+    .pin-count {
+      font-size: 11px;
+      color: var(--text-3);
+    }
+
+    /* Canvas */
+    .canvas-wrap {
+      position: relative;
+      overflow: hidden;
+      background: var(--bg-canvas);
+      border-right: 1px solid var(--border-1);
+      border-left: 1px solid var(--border-1);
+    }
+
+    .canvas-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle, rgba(255,255,255,0.08) 1px, transparent 1px),
+        radial-gradient(circle, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 24px 24px, 6px 6px;
+      background-position: 0 0, 0 0;
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .wire {
+      position: absolute;
+      left: 340px;
+      top: 140px;
+      width: 300px;
+      height: 140px;
+      border: 2px solid #6f89b0;
+      border-color: #6f89b0 transparent transparent #6f89b0;
+      border-radius: 18px 0 0 0;
+      opacity: 0.75;
+    }
+
+    .gate {
+      position: absolute;
+      width: 120px;
+      min-height: 76px;
+      border-radius: 12px;
+      border: 1px solid var(--border-1);
+      background: rgba(26,31,43,0.92);
+      box-shadow: var(--shadow-soft);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      user-select: none;
+      cursor: move;
+    }
+
+    .gate.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-soft);
+    }
+
+    .gate .g-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-1);
+    }
+
+    .gate .g-sub {
+      font-size: 11px;
+      color: var(--text-3);
+    }
+
+    .gate .pins {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--text-3);
+    }
+
+    /* Floating toolbar */
+    .tool-rail {
+      position: absolute;
+      top: 16px;
+      left: 14px;
+      width: var(--tool-rail-w);
+      border-radius: 16px;
+      border: 1px solid var(--border-1);
+      background: rgba(21,25,34,0.92);
+      backdrop-filter: blur(6px);
+      box-shadow: var(--shadow-soft);
+      padding: 8px 6px;
+      display: grid;
+      gap: 8px;
+      z-index: 5;
+    }
+
+    .tool-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      border: 1px solid var(--border-1);
+      background: #171c27;
+      display: grid;
+      place-items: center;
+      color: var(--text-2);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .tool-btn.active {
+      border-color: var(--accent);
+      color: #dce8ff;
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    /* Right property cards */
+    .prop-card {
+      border: 1px solid var(--border-1);
+      background: var(--bg-panel);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .prop-card h4 {
+      margin: 0 0 8px;
+      font-size: 12px;
+      color: var(--text-2);
+      font-weight: 700;
+    }
+
+    .field {
+      margin-bottom: 8px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-3);
+      margin-bottom: 4px;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border-1);
+      background: #171c27;
+      color: var(--text-2);
+      font-size: 12px;
+      padding: 0 8px;
+      outline: none;
+    }
+
+    /* Bottom panel */
+    .bottom {
+      border-top: 1px solid var(--border-1);
+      background: var(--bg-panel);
+      display: grid;
+      grid-template-rows: 42px 1fr;
+      min-height: 0;
+    }
+
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 0 8px;
+      border-bottom: 1px solid var(--border-2);
+      overflow: auto;
+    }
+
+    .tab {
+      padding: 0 12px;
+      height: 30px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-3);
+      border: 1px solid transparent;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .tab.active {
+      color: var(--text-1);
+      background: #1b2130;
+      border-color: var(--border-1);
+    }
+
+    .bottom-content {
+      padding: 10px 12px;
+      overflow: auto;
+      color: var(--text-2);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .log-line {
+      color: #a8b8d3;
+    }
+    .log-line.warn { color: var(--warning); }
+    .log-line.err { color: var(--danger); }
+
+    /* Status bar */
+    .statusbar {
+      border-top: 1px solid var(--border-1);
+      background: #10141c;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      font-size: 11px;
+      color: var(--text-3);
+    }
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .pill {
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border-1);
+      background: #171c27;
+      color: var(--text-2);
+    }
+
+    /* Small helper hint */
+    .hint {
+      position: absolute;
+      right: 12px;
+      top: 12px;
+      width: 280px;
+      border-radius: 12px;
+      border: 1px solid #2f4674;
+      background: rgba(23, 33, 51, 0.95);
+      padding: 10px;
+      box-shadow: var(--shadow-soft);
+      font-size: 12px;
+      color: #d8e5ff;
+      z-index: 6;
+    }
+    .hint strong { color: #fff; }
+
+    @media (max-width: 1300px) {
+      :root { --right-w: 280px; --left-w: 250px; }
+      .search { width: 170px; }
+    }
+
+    @media (max-width: 1080px) {
+      :root { --right-w: 0px; }
+      .panel.right { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">C</div>
+        <div class="project">
+          <div class="name">Chand • CPU Intro Lab</div>
+          <div class="save">Saved</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn">Undo</button>
+        <button class="btn">Redo</button>
+        <button class="btn primary">Run Simulation</button>
+        <button class="btn">Stop</button>
+        <button class="btn">Compile</button>
+      </div>
+
+      <input class="search" placeholder="Search files, components, commands..." />
+
+      <div class="user-tools">
+        <button class="btn">Settings</button>
+        <div class="avatar">AD</div>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <section class="main">
+      <div class="workspace">
+        <!-- Left Sidebar -->
+        <aside class="panel left">
+          <div class="panel-header">
+            <span>Explorer</span>
+            <span style="color: var(--text-3); font-size: 11px;">⌃B collapse</span>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-title">Project</div>
+            <div style="font-size:12px;color:var(--text-2);line-height:1.7;">
+              <div>📁 src</div>
+              <div style="padding-left:14px;color:var(--text-3);">main.hdl</div>
+              <div style="padding-left:14px;color:var(--text-3);">alu.hdl</div>
+              <div>📁 tests</div>
+            </div>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-title">Components</div>
+            <input class="component-search" placeholder="Search components..." />
+            <div class="component-grid">
+              <div class="component-card">
+                <div class="sym">AND</div>
+                <div class="meta"><div class="name">AND Gate</div><div class="sub">Logic Gates</div></div>
+                <div class="pin-count">3p</div>
+              </div>
+              <div class="component-card">
+                <div class="sym">OR</div>
+                <div class="meta"><div class="name">OR Gate</div><div class="sub">Logic Gates</div></div>
+                <div class="pin-count">3p</div>
+              </div>
+              <div class="component-card">
+                <div class="sym">NOT</div>
+                <div class="meta"><div class="name">NOT Gate</div><div class="sub">Logic Gates</div></div>
+                <div class="pin-count">2p</div>
+              </div>
+              <div class="component-card">
+                <div class="sym">MUX</div>
+                <div class="meta"><div class="name">2:1 Multiplexer</div><div class="sub">Arithmetic</div></div>
+                <div class="pin-count">4p</div>
+              </div>
+              <div class="component-card">
+                <div class="sym">FF</div>
+                <div class="meta"><div class="name">D Flip-Flop</div><div class="sub">Sequential</div></div>
+                <div class="pin-count">5p</div>
+              </div>
+              <div class="component-card">
+                <div class="sym">CLK</div>
+                <div class="meta"><div class="name">Clock</div><div class="sub">Timing</div></div>
+                <div class="pin-count">1p</div>
+              </div>
+              <div class="component-card">
+                <div class="sym">LED</div>
+                <div class="meta"><div class="name">LED</div><div class="sub">I/O</div></div>
+                <div class="pin-count">1p</div>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Canvas -->
+        <main class="canvas-wrap" id="canvas">
+          <div class="canvas-grid"></div>
+
+          <div class="tool-rail">
+            <div class="tool-btn active" title="Pointer (V)">↖</div>
+            <div class="tool-btn" title="Wire Tool (W)">∿</div>
+            <div class="tool-btn" title="Pan (H)">✋</div>
+            <div class="tool-btn" title="Text (T)">T</div>
+            <div class="tool-btn" title="Delete (Del)">⌫</div>
+            <div class="tool-btn" title="Zoom (Z)">＋</div>
+            <div class="tool-btn" title="Fit View (F)">⤢</div>
+          </div>
+
+          <div class="hint">
+            <strong>Getting started:</strong><br/>
+            Drag components from the left panel, connect them with the Wire tool, then click <strong>Run Simulation</strong>.
+          </div>
+
+          <div class="wire"></div>
+
+          <div class="gate selected" style="left: 300px; top: 160px;" data-name="AND Gate U1">
+            <div class="g-title">AND Gate U1</div>
+            <div class="g-sub">2-input combinational</div>
+            <div class="pins"><span>A • B</span><span>Y</span></div>
+          </div>
+
+          <div class="gate" style="left: 620px; top: 250px;" data-name="LED D1">
+            <div class="g-title">LED D1</div>
+            <div class="g-sub">Output indicator</div>
+            <div class="pins"><span>IN</span><span>●</span></div>
+          </div>
+        </main>
+
+        <!-- Right panel -->
+        <aside class="panel right">
+          <div class="panel-header">
+            <span>Properties</span>
+            <span style="color: var(--text-3); font-size: 11px;">Selected: 1</span>
+          </div>
+
+          <div class="panel-section">
+            <div class="prop-card">
+              <h4>General</h4>
+              <div class="field">
+                <label>Component Name</label>
+                <input value="AND Gate U1" />
+              </div>
+              <div class="field">
+                <label>Label</label>
+                <input value="logic_and_1" />
+              </div>
+            </div>
+
+            <div class="prop-card">
+              <h4>Configuration</h4>
+              <div class="field">
+                <label>Number of Inputs</label>
+                <select><option>2</option><option>3</option><option>4</option></select>
+              </div>
+              <div class="field">
+                <label>Delay (ns)</label>
+                <input value="10" />
+              </div>
+            </div>
+
+            <div class="prop-card">
+              <h4>Simulation</h4>
+              <div class="field">
+                <label>Pin A</label>
+                <input value="1 (HIGH)" />
+              </div>
+              <div class="field">
+                <label>Pin B</label>
+                <input value="0 (LOW)" />
+              </div>
+              <div class="field">
+                <label>Output Y</label>
+                <input value="0 (LOW)" />
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Bottom -->
+      <section class="bottom">
+        <div class="tabs">
+          <div class="tab active">Console</div>
+          <div class="tab">Simulation</div>
+          <div class="tab">Waveforms</div>
+          <div class="tab">Compiler Output</div>
+          <div class="tab">Problems</div>
+          <div class="tab">Terminal</div>
+        </div>
+        <div class="bottom-content">
+          <div class="log-line">[12:40:10] Project loaded: CPU Intro Lab</div>
+          <div class="log-line">[12:40:14] Compile successful: 0 errors, 1 warning</div>
+          <div class="log-line warn">[12:40:14] Warning: Floating input detected on OR Gate U3</div>
+          <div class="log-line">[12:40:18] Simulation started (tick=1ns)</div>
+          <div class="log-line">[12:40:19] Probe AND Gate U1.Y = 0</div>
+          <div class="log-line err">[12:40:21] No clock source found in sequential block</div>
+        </div>
+      </section>
+    </section>
+
+    <!-- Status bar -->
+    <footer class="statusbar">
+      <div class="status-group">
+        <span class="pill">Zoom 100%</span>
+        <span>Cursor: x 418, y 226</span>
+        <span>Grid: 24px</span>
+      </div>
+      <div class="status-group">
+        <span>Simulation: <span style="color: var(--warning);">Idle</span></span>
+        <span>Selected: 1 object</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // Tiny interaction: select gates on click
+    const gates = document.querySelectorAll('.gate');
+    gates.forEach(g => {
+      g.addEventListener('click', () => {
+        gates.forEach(x => x.classList.remove('selected'));
+        g.classList.add('selected');
+
+        // reflect selection in properties header
+        const hdr = document.querySelector('.panel.right .panel-header span:last-child');
+        if (hdr) hdr.textContent = 'Selected: 1';
+      });
+    });
+
+    // Tool rail active state
+    const tools = document.querySelectorAll('.tool-btn');
+    tools.forEach(t => {
+      t.addEventListener('click', () => {
+        tools.forEach(x => x.classList.remove('active'));
+        t.classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>

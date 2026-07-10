@@ -1,0 +1,39 @@
+:root {
+  /* Color */
+  --color-paper: #F5F0E3;
+  --color-panel: #EAE2CE;
+  --color-ink: #1E1B16;
+  --color-ink-soft: #6F6656;
+  --color-trace: #2F5FE0;
+  --color-trace-soft: rgba(47, 95, 224, 0.10);
+  --color-hairline: #D8CFB8;
+
+  /* Dark canvas colors — used only inside the workspace preview window */
+  --color-canvas-bg: #14161b;
+  --color-canvas-panel: #1b1e25;
+  --color-canvas-border: #2b2f38;
+
+  /* Type */
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'Source Serif 4', serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --fs-eyebrow: 0.75rem;
+  --fs-body: 1.0625rem;
+  --fs-h1: clamp(2.5rem, 5vw, 4.25rem);
+  --fs-h2: clamp(1.75rem, 3vw, 2.5rem);
+  --fs-h3: 1.25rem;
+
+  /* Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 40px;
+  --space-6: 64px;
+  --space-7: 96px;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --max-width: 1120px;
+}
