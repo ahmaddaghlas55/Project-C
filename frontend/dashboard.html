@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chand — Dashboard</title>
+    <link rel="stylesheet" href="assets/css/tokens.css" />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/components.css" />
+    <link rel="stylesheet" href="assets/css/pages/dashboard.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="nav">
+        <div class="nav-inner">
+          <a href="index.html" class="nav-brand" aria-label="Chand home">
+            <span data-logo-slot data-size="26" data-wordmark="false"></span>
+          </a>
+          <nav aria-label="Main navigation">
+            <ul class="nav-links">
+              <li><a href="index.html#offers">What it offers</a></li>
+              <li><a href="index.html#docs">Docs</a></li>
+            </ul>
+          </nav>
+          <div class="nav-actions">
+            <a href="login.html" class="btn btn--ghost btn--rounded btn--sm">Sign out</a>
+          </div>
+        </div>
+      </header>
+
+      <main class="dashboard-page container">
+        <header class="dashboard-header">
+          <div>
+            <p class="eyebrow">Projects</p>
+            <h1>Select or create a project</h1>
+            <p class="dashboard-subtitle">Pick up where you left off or start a new circuit.</p>
+          </div>
+          <button type="button" class="btn btn--primary btn--rounded btn--md" data-create-project>New project</button>
+        </header>
+
+        <section class="project-grid" data-project-grid aria-live="polite">
+        </section>
+      </main>
+
+      <footer class="footer">
+        <div class="footer-inner">
+          <div class="footer-brand" data-logo-slot data-size="20" data-wordmark="true" data-wordmark-text="Chand"></div>
+          <div class="footer-meta">Built as a graduation project · An-Najah National University</div>
+        </div>
+      </footer>
+    </div>
+
+    <script type="module" src="assets/js/shared/nav.js"></script>
+    <script type="module" src="assets/js/pages/dashboard/dashboard.controller.js"></script>
+  </body>
+</html>

@@ -1,13 +1,121 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+    <title>Chand — Design digital circuits in your browser</title>
+    <meta name="description" content="Design digital circuits, write HDL, and simulate them in your browser." />
+    <link rel="stylesheet" href="assets/css/tokens.css" />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/components.css" />
+    <link rel="stylesheet" href="assets/css/pages/landing.css" />
   </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+  <body class="landing-page">
+    <div class="page-shell">
+      <header class="nav">
+        <div class="nav-inner">
+          <a href="index.html" class="nav-brand" aria-label="Chand home">
+            <span data-logo-slot data-size="26" data-wordmark="false"></span>
+          </a>
+          <nav aria-label="Main navigation">
+            <ul class="nav-links">
+              <li><a href="#offers">What it offers</a></li>
+              <li><a href="#docs">Docs</a></li>
+            </ul>
+          </nav>
+          <div class="nav-actions">
+            <a href="login.html" class="btn btn--ghost btn--rounded btn--sm">Sign in</a>
+            <a href="dashboard.html" class="btn btn--primary btn--rounded btn--sm">Try it now</a>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero container">
+          <p class="eyebrow">PROJECT CHAND</p>
+          <h1>Design digital circuits,<br />write HDL, and simulate them —<br />in your browser.</h1>
+          <p class="hero-sub">
+            A hardware emulation workspace built from the ground up: a custom HDL,
+            a visual circuit builder, and a compiler toolchain underneath, all in one place.
+          </p>
+          <div class="hero-actions">
+            <a href="dashboard.html" class="btn btn--primary btn--rounded btn--md">Try it now</a>
+            <a href="login.html" class="btn btn--ghost btn--rounded btn--md">Sign up to save your work</a>
+          </div>
+        </section>
+
+        <section class="preview-wrap container" aria-label="Workspace preview">
+          <div class="preview-shell">
+            <div class="preview-window">
+              <span class="preview-dots" style="background:#ff6058"></span>
+              <span class="preview-dots" style="background:#ffbd2e"></span>
+              <span class="preview-dots" style="background:#27c93f"></span>
+              <span class="preview-filename">half_adder.chand — preview</span>
+            </div>
+            <div class="preview-canvas">
+              <svg viewBox="0 0 640 320" role="img" aria-label="Half adder circuit preview">
+                <path d="M70 90 H170 M70 170 H130 V210 H170" stroke="#545b68" stroke-width="2" fill="none"></path>
+                <path d="M70 250 H130 V130 H170" stroke="#545b68" stroke-width="2" fill="none"></path>
+                <path d="M250 130 H320" stroke="#5ee6a0" stroke-width="2" fill="none"></path>
+                <path d="M250 210 H290 V250 H320" stroke="#545b68" stroke-width="2" fill="none"></path>
+                <path d="M400 130 H560" stroke="#5ee6a0" stroke-width="2" fill="none"></path>
+                <path d="M400 250 H560" stroke="#545b68" stroke-width="2" fill="none"></path>
+
+                <circle cx="70" cy="90" r="6" fill="#5ee6a0"></circle>
+                <text x="46" y="94" fill="#a7adb8" font-size="13" font-family="JetBrains Mono">A</text>
+                <circle cx="70" cy="250" r="6" fill="#3a3f4a" stroke="#8f96a3" stroke-width="1.5"></circle>
+                <text x="46" y="254" fill="#a7adb8" font-size="13" font-family="JetBrains Mono">B</text>
+
+                <path d="M170 100 Q210 130 170 160 Q195 130 170 100 Z" fill="#20232a" stroke="#4f8cff" stroke-width="1.6"></path>
+                <text x="182" y="134" fill="#e9ebef" font-size="11" font-family="JetBrains Mono" text-anchor="middle">XOR</text>
+
+                <path d="M170 190 h30 a30 30 0 0 1 0 60 h-30 Z" fill="#20232a" stroke="#4f8cff" stroke-width="1.6"></path>
+                <text x="195" y="224" fill="#e9ebef" font-size="11" font-family="JetBrains Mono" text-anchor="middle">AND</text>
+
+                <circle cx="580" cy="130" r="14" fill="#5ee6a033" stroke="#5ee6a0" stroke-width="2"></circle>
+                <text x="600" y="134" fill="#a7adb8" font-size="13" font-family="JetBrains Mono">SUM</text>
+                <circle cx="580" cy="250" r="14" fill="none" stroke="#8f96a3" stroke-width="2"></circle>
+                <text x="600" y="254" fill="#a7adb8" font-size="13" font-family="JetBrains Mono">CARRY</text>
+              </svg>
+            </div>
+          </div>
+          <span class="badge preview-badge">Static preview — interactive workspace coming soon</span>
+          <p class="preview-caption">This is what a circuit looks like in the workspace. The real one runs live in your browser.</p>
+        </section>
+
+        <section id="offers" class="features container">
+          <h2>What Chand offers</h2>
+          <div class="feature-grid">
+            <article class="card feature-card">
+              <span class="feature-tag">HDL</span>
+              <h3>A language built for clarity</h3>
+              <p>Write logic, not boilerplate. C-hand’s HDL is designed so students can read their own circuits back a week later and still understand them.</p>
+            </article>
+
+            <article class="card feature-card">
+              <span class="feature-tag">CANVAS</span>
+              <h3>Wire it by hand</h3>
+              <p>Drop gates, connect pins, watch values move. IEEE-accurate symbols, grid-snapped, drawn to be read like a real schematic.</p>
+            </article>
+
+            <article class="card feature-card">
+              <span class="feature-tag">COMPILER</span>
+              <h3>A real toolchain underneath</h3>
+              <p>Lexer, parser, and code generation power every circuit you build — not a toy simulator, an actual compiler pipeline.</p>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <div class="footer-inner">
+          <div class="footer-brand" data-logo-slot data-size="20" data-wordmark="true" data-wordmark-text="Chand"></div>
+          <div class="footer-meta">Built as a graduation project · An-Najah National University</div>
+        </div>
+      </footer>
+    </div>
+
+    <script type="module" src="assets/js/shared/nav.js"></script>
+    <script type="module" src="assets/js/pages/landing/landing.controller.js"></script>
   </body>
 </html>

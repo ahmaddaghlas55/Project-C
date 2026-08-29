@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chand — Login</title>
+    <link rel="stylesheet" href="assets/css/tokens.css" />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/components.css" />
+    <link rel="stylesheet" href="assets/css/pages/login.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="nav">
+        <div class="nav-inner">
+          <a href="index.html" class="nav-brand" aria-label="Chand home">
+            <span data-logo-slot data-size="26" data-wordmark="false"></span>
+          </a>
+          <nav aria-label="Main navigation">
+            <ul class="nav-links">
+              <li><a href="index.html#offers">What it offers</a></li>
+              <li><a href="index.html#docs">Docs</a></li>
+            </ul>
+          </nav>
+          <div class="nav-actions">
+            <a href="index.html" class="btn btn--ghost btn--rounded btn--sm">Back home</a>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <section class="auth-page">
+          <div class="card auth-card">
+            <p class="eyebrow">Welcome back</p>
+            <h1>Sign in</h1>
+            <p class="auth-subtitle">Continue to your workspace and saved projects.</p>
+
+            <form class="auth-form" data-login-form novalidate>
+              <div class="form-field">
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" />
+                <p class="error" aria-live="polite"></p>
+              </div>
+
+              <div class="form-field">
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" placeholder="••••••••" />
+                <p class="error" aria-live="polite"></p>
+              </div>
+
+              <button type="submit" class="btn btn--primary btn--rounded btn--md auth-submit" data-login-submit>Log in</button>
+              <div class="auth-status" data-login-status aria-live="polite"></div>
+            </form>
+
+            <p class="auth-meta">
+              Need an account? <a href="index.html">Return to the landing page</a>
+            </p>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <div class="footer-inner">
+          <div class="footer-brand" data-logo-slot data-size="20" data-wordmark="true" data-wordmark-text="Chand"></div>
+          <div class="footer-meta">Built as a graduation project · An-Najah National University</div>
+        </div>
+      </footer>
+    </div>
+
+    <script type="module" src="assets/js/shared/nav.js"></script>
+    <script type="module" src="assets/js/pages/login/login.controller.js"></script>
+  </body>
+</html>

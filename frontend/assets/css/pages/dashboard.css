@@ -1,0 +1,135 @@
+.dashboard-page {
+  padding: var(--space-6) var(--space-4) var(--space-8);
+}
+
+.dashboard-header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.dashboard-header h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 3rem);
+  letter-spacing: -0.06em;
+}
+
+.dashboard-subtitle {
+  margin: var(--space-1) 0 0;
+  color: var(--color-ink-soft);
+}
+
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.project-card {
+  padding: var(--space-4);
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.project-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-circuit-blue);
+}
+
+.project-card.is-selected {
+  border-color: var(--color-circuit-blue);
+  box-shadow: 0 0 0 3px rgba(43, 76, 126, 0.08);
+}
+
+.project-card button {
+  border: none;
+  background: transparent;
+  padding: 0;
+  width: 100%;
+  text-align: left;
+  color: inherit;
+}
+
+.project-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.project-id {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--color-ink-soft);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.project-card h2 {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  letter-spacing: -0.04em;
+}
+
+.project-card p {
+  margin: 0 0 var(--space-3);
+  color: var(--color-ink-soft);
+}
+
+.project-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--color-ink-soft);
+}
+
+.new-project {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  padding: var(--space-4);
+  border-style: dashed;
+  background: rgba(43, 76, 126, 0.02);
+}
+
+.new-project .new-project-inner {
+  text-align: center;
+}
+
+.new-project .plus {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto var(--space-3);
+  border-radius: 50%;
+  background: var(--color-circuit-blue-soft);
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  color: var(--color-circuit-blue);
+}
+
+.new-project h2 {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  letter-spacing: -0.04em;
+}
+
+.new-project p {
+  margin: 0;
+  color: var(--color-ink-soft);
+}
+
+@media (max-width: 860px) {
+  .project-grid {
+    grid-template-columns: 1fr;
+  }
+}

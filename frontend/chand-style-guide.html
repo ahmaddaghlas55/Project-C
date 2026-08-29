@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chand — Component Library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   TOKENS — single source of truth. In the real repo this lives
+   in assets/css/tokens.css.
+   ============================================================ */
+:root {
+  --color-paper: #F5F0E6;
+  --color-paper-raised: #FAF9F3;
+  --color-ink: #20201C;
+  --color-ink-soft: #5B5850;
+  --color-border: #E3DCC9;
+
+  --color-circuit-blue: #2B4C7E;
+  --color-circuit-blue-dark: #1D3557;
+  --color-circuit-blue-soft: #EAF0F8;
+
+  --color-signal: #C4622D;
+  --color-signal-soft: #FBEBE0;
+
+  --color-danger: #B23A2E;
+  --color-success: #3D7A4C;
+
+  /* workspace / shapez-inspired industrial tones */
+  --color-canvas-bg: #EEEAE0;
+  --color-canvas-dot: #D6CFBB;
+  --color-panel-dark: #1D2A3D;
+  --color-panel-dark-2: #24344B;
+  --color-panel-text: #F2F0E8;
+
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'Source Serif 4', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  --space-8: 64px;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+}
+
+/* ============================================================
+   BASE
+   ============================================================ */
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+}
+img, svg { display: block; max-width: 100%; }
+a { color: var(--color-circuit-blue); }
+::selection { background: var(--color-signal); color: var(--color-paper); }
+
+.wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+
+section.demo-section {
+  padding: var(--space-6) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+section.demo-section:last-of-type { border-bottom: none; }
+
+.section-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-circuit-blue);
+  margin: 0 0 var(--space-1);
+}
+.section-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 26px;
+  margin: 0 0 var(--space-3);
+  letter-spacing: -0.01em;
+}
+
+/* ============================================================
+   NAV
+   ============================================================ */
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(245, 240, 230, 0.92);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--color-border);
+}
+.nav-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.nav-logo {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nav-logo .mark {
+  width: 20px; height: 20px;
+  border-radius: 5px;
+  background: var(--color-circuit-blue);
+  position: relative;
+  flex-shrink: 0;
+}
+.nav-logo .mark::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 2px solid var(--color-paper);
+  border-radius: 2px;
+}
+.nav-links {
+  display: flex;
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0; padding: 0;
+}
+.nav-links a {
+  color: var(--color-ink);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 500;
+}
+.nav-links a:hover { color: var(--color-circuit-blue); }
+.nav-actions { display: flex; gap: var(--space-2); align-items: center; }
+@media (max-width: 720px) {
+  .nav-links { display: none; }
+}
+
+/* ============================================================
+   COLOR SWATCHES
+   ============================================================ */
+.swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-2);
+}
+.swatch {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-paper-raised);
+}
+.swatch-color { height: 64px; }
+.swatch-meta { padding: 10px 12px; }
+.swatch-name { font-family: var(--font-display); font-size: 13px; font-weight: 600; }
+.swatch-hex { font-family: var(--font-mono); font-size: 11px; color: var(--color-ink-soft); }
+
+/* component icon set */
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: var(--space-2);
+}
+.icon-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-paper-raised);
+  padding: 16px 10px 12px;
+  text-align: center;
+}
+.icon-card svg { margin: 0 auto 10px; display: block; }
+.icon-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  color: var(--color-ink-soft);
+}
+
+/* ============================================================
+   TYPOGRAPHY
+   ============================================================ */
+.type-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  border-bottom: 1px dashed var(--color-border);
+}
+.type-row:last-child { border-bottom: none; }
+.type-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-ink-soft);
+  width: 90px;
+  flex-shrink: 0;
+}
+.type-display { font-family: var(--font-display); font-weight: 700; font-size: 44px; letter-spacing: -0.02em; }
+.type-h1 { font-family: var(--font-display); font-weight: 600; font-size: 34px; letter-spacing: -0.01em; }
+.type-h2 { font-family: var(--font-display); font-weight: 600; font-size: 26px; }
+.type-h3 { font-family: var(--font-display); font-weight: 600; font-size: 20px; }
+.type-body-lg { font-family: var(--font-body); font-size: 18px; }
+.type-body { font-family: var(--font-body); font-size: 16px; }
+.type-caption { font-family: var(--font-body); font-size: 13px; color: var(--color-ink-soft); }
+.type-mono { font-family: var(--font-mono); font-size: 13px; color: var(--color-circuit-blue-dark); }
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn {
+  font-family: var(--font-display);
+  font-weight: 600;
+  border: 1px solid transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.06s ease, background 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+}
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: 2px solid var(--color-circuit-blue); outline-offset: 2px; }
+
+/* sizes */
+.btn--sm { font-size: 12px; padding: 6px 12px; }
+.btn--md { font-size: 14px; padding: 9px 18px; }
+.btn--lg { font-size: 16px; padding: 13px 26px; }
+
+/* shapes */
+.btn--rounded { border-radius: var(--radius-md); }
+.btn--pill { border-radius: 999px; }
+.btn--square { border-radius: var(--radius-sm); }
+.btn--icon { padding: 10px; border-radius: var(--radius-sm); aspect-ratio: 1; }
+
+/* variants */
+.btn--primary { background: var(--color-circuit-blue); color: var(--color-paper); }
+.btn--primary:hover { background: var(--color-circuit-blue-dark); }
+.btn--ghost { background: transparent; color: var(--color-ink); border-color: var(--color-border); }
+.btn--ghost:hover { border-color: var(--color-circuit-blue); color: var(--color-circuit-blue); }
+.btn--signal { background: var(--color-signal); color: var(--color-paper); }
+.btn--signal:hover { filter: brightness(0.92); }
+.btn--danger-ghost { background: transparent; color: var(--color-danger); border-color: var(--color-danger); }
+.btn--danger-ghost:hover { background: var(--color-danger); color: var(--color-paper); }
+
+.btn-row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-bottom: var(--space-2); }
+
+/* ============================================================
+   CODE BLOCKS
+   ============================================================ */
+code.inline-code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--color-circuit-blue-soft);
+  color: var(--color-circuit-blue-dark);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.code-block {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin: 0 0 var(--space-2);
+}
+.code-block .code-block-header {
+  padding: 8px 14px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.code-block pre { margin: 0; padding: 14px; overflow-x: auto; }
+.code-block--light { background: var(--color-paper-raised); border: 1px solid var(--color-border); color: var(--color-ink); }
+.code-block--light .code-block-header { background: var(--color-circuit-blue-soft); color: var(--color-circuit-blue-dark); }
+.code-block--dark { background: var(--color-panel-dark); color: var(--color-panel-text); }
+.code-block--dark .code-block-header { background: var(--color-panel-dark-2); color: var(--color-signal); }
+
+/* line-numbered code body — replaces <pre> when numbers are needed */
+.code-lines { margin: 0; padding: 10px 0; }
+.code-lines .line {
+  display: flex;
+  padding: 0 14px;
+}
+.code-lines .line:hover { background: rgba(196, 98, 45, 0.08); }
+.code-lines .line-no {
+  flex-shrink: 0;
+  width: 28px;
+  margin-right: 14px;
+  text-align: right;
+  opacity: 0.4;
+  user-select: none;
+}
+.code-block--dark .code-lines .line:hover { background: rgba(196, 98, 45, 0.16); }
+
+/* draggable code-block variant — grabbed from the component tray like a gate chip */
+.code-block--draggable {
+  border: 1px dashed var(--color-circuit-blue);
+  cursor: grab;
+  position: relative;
+}
+.code-block--draggable:active { cursor: grabbing; }
+.code-block--draggable .drag-handle {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-circuit-blue);
+  letter-spacing: 0.1em;
+}
+
+.pin-label {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--color-panel-dark);
+  color: var(--color-signal);
+  letter-spacing: 0.04em;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--color-signal-soft);
+  color: var(--color-signal);
+  border: 1px solid var(--color-signal);
+}
+
+/* ============================================================
+   WORKSPACE DEMO — shapez.io-inspired canvas
+   ============================================================ */
+.workspace {
+  position: relative;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+  height: 560px;
+  background:
+    radial-gradient(var(--color-canvas-dot) 1.4px, transparent 1.4px);
+  background-size: 26px 26px;
+  background-color: var(--color-canvas-bg);
+}
+
+/* canvas grid style options — plain empty swatches, no tools, just
+   exploring background patterns for the same canvas surface */
+.grid-style-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3);
+}
+.grid-style-swatch {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-paper-raised);
+}
+.grid-style-canvas {
+  height: 140px;
+  background-color: var(--color-canvas-bg);
+}
+.grid-style-meta {
+  padding: 10px 12px;
+  border-top: 1px solid var(--color-border);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.grid-style--dot-fine {
+  background-image: radial-gradient(var(--color-canvas-dot) 1.4px, transparent 1.4px);
+  background-size: 26px 26px;
+}
+.grid-style--dot-coarse {
+  background-image: radial-gradient(var(--color-canvas-dot) 1.8px, transparent 1.8px);
+  background-size: 42px 42px;
+}
+.grid-style--lines {
+  background-image:
+    linear-gradient(var(--color-canvas-dot) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-canvas-dot) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.grid-style--blueprint {
+  background-image:
+    linear-gradient(var(--color-canvas-dot) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-canvas-dot) 1px, transparent 1px),
+    linear-gradient(var(--color-border) 1.5px, transparent 1.5px),
+    linear-gradient(90deg, var(--color-border) 1.5px, transparent 1.5px);
+  background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+}
+
+/* palette — left rail of draggable gates. Fixed width always (no
+   hover-driven resize — that used to make the whole rail balloon out
+   and shift every other gate out from under the cursor). Each gate
+   shows its glyph only; hovering pops a floating tooltip label that
+   does not affect layout, so neighboring gates stay put and clickable. */
+.ws-palette {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  bottom: var(--space-2);
+  width: 46px;
+  background: var(--color-panel-dark);
+  border-radius: var(--radius-md);
+  padding: 10px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 5;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+  overflow: visible;
+}
+.ws-palette-group-label {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-panel-text);
+  opacity: 0.45;
+  text-align: center;
+  white-space: nowrap;
+  margin: 2px 0 0;
+}
+.ws-palette-divider {
+  height: 1px;
+  background: rgba(242,240,232,0.14);
+  margin: 2px 0;
+  flex-shrink: 0;
+}
+.ws-gate {
+  position: relative;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--color-panel-text);
+  background: var(--color-panel-dark-2);
+  border: 1px solid rgba(242,240,232,0.12);
+  border-radius: 6px;
+  padding: 8px 4px;
+  text-align: center;
+  cursor: grab;
+  user-select: none;
+  flex-shrink: 0;
+}
+.ws-gate:active { cursor: grabbing; }
+.ws-gate--custom { border-style: dashed; border-color: rgba(242,240,232,0.28); }
+.ws-gate--add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  border-style: dashed;
+  border-color: rgba(242,240,232,0.28);
+  color: var(--color-panel-text);
+  opacity: 0.55;
+  font-size: 16px;
+  cursor: pointer;
+}
+.ws-gate--add:hover { opacity: 1; border-color: var(--color-signal); color: var(--color-signal); }
+.ws-gate small { display: block; font-family: var(--font-body); font-weight: 400; font-size: 9px; opacity: 0.6; margin-top: 2px; }
+.ws-gate-glyph { display: block; width: 100%; height: auto; color: var(--color-panel-text); overflow: visible; }
+.ws-gate-glyph .pin-line { stroke: currentColor; stroke-width: 2; opacity: 0.7; }
+.ws-gate-glyph .body { stroke: currentColor; stroke-width: 2; fill: none; }
+.ws-gate:hover .ws-gate-glyph { color: var(--color-signal); }
+
+/* floating tooltip — absolutely positioned so it never reflows the
+   rail or shifts sibling gates; purely an overlay. */
+.ws-gate-tooltip {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  background: var(--color-panel-dark-2);
+  border: 1px solid rgba(242,240,232,0.16);
+  color: var(--color-panel-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.24);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.1s ease, transform 0.1s ease;
+  z-index: 10;
+}
+.ws-gate-tooltip small { display: inline; font-family: var(--font-body); font-weight: 400; opacity: 0.6; margin: 0 0 0 6px; }
+.ws-gate:hover .ws-gate-tooltip { opacity: 1; transform: translateY(-50%) translateX(0); }
+
+/* wire-tools rail — sits on the RIGHT side of the canvas, opposite the
+   gate palette, full height like it. Draw/join/erase act on wires once
+   real wiring lands; for now these are selectable modes (mutually
+   exclusive, like the bottom dock). Tooltips open leftward here since
+   the rail hugs the right edge and a rightward popup would run off-canvas. */
+.ws-wire-tools {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  bottom: var(--space-2);
+  width: 40px;
+  background: var(--color-panel-dark);
+  border-radius: var(--radius-md);
+  padding: 8px 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 6;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+}
+.wt-btn {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid rgba(242,240,232,0.12);
+  border-radius: 6px;
+  background: var(--color-panel-dark-2);
+  color: var(--color-panel-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 6px;
+}
+.wt-btn svg { width: 100%; height: 100%; stroke: currentColor; overflow: visible; }
+.wt-btn:hover { color: var(--color-signal); }
+.wt-btn.active { background: var(--color-signal); color: var(--color-panel-dark); border-color: var(--color-signal); }
+.wt-btn .ws-gate-tooltip { left: auto; right: calc(100% + 8px); transform: translateY(-50%) translateX(4px); }
+.wt-btn:hover .ws-gate-tooltip { opacity: 1; transform: translateY(-50%) translateX(0); }
+.ws-wire-divider { height: 1px; background: rgba(242,240,232,0.14); margin: 2px 0; }
+
+/* key-hint box, top-left over canvas (shapez-style legend) */
+.ws-keyhints {
+  position: absolute;
+  top: var(--space-2);
+  left: 66px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-ink-soft);
+}
+.ws-keyhints .row { display: flex; align-items: center; gap: 6px; }
+.key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--color-paper-raised);
+  border: 1px solid var(--color-border);
+  font-weight: 700;
+  font-size: 10px;
+}
+
+/* stat badges, top right */
+.ws-stats {
+  position: absolute;
+  top: var(--space-2);
+  right: calc(var(--space-2) + 48px);
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+}
+.ws-stat {
+  background: var(--color-panel-dark);
+  color: var(--color-panel-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  justify-content: center;
+}
+.ws-stat.accent { background: var(--color-circuit-blue); }
+.ws-stat.warn { background: var(--color-signal); }
+
+/* bottom tool dock */
+.ws-dock {
+  position: absolute;
+  bottom: var(--space-2);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  gap: 4px;
+  background: var(--color-paper-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 6px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.10);
+}
+.ws-dock button {
+  width: 34px; height: 34px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--color-ink-soft);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  cursor: pointer;
+}
+.ws-dock button:hover { background: var(--color-circuit-blue-soft); color: var(--color-circuit-blue); }
+.ws-dock button.active { background: var(--color-circuit-blue); color: var(--color-paper); }
+
+/* tool panels — command line / wave viewer slide up from the bottom,
+   outline slides in from the right. Only one open at a time. */
+.ws-panel {
+  position: absolute;
+  z-index: 6;
+  background: var(--color-panel-dark);
+  color: var(--color-panel-text);
+  border-radius: var(--radius-md);
+  box-shadow: 0 -6px 18px rgba(0,0,0,0.18);
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.ws-panel.open { display: flex; flex-direction: column; }
+
+#ws-panel-console, #ws-panel-wave {
+  left: 128px;
+  right: calc(var(--space-2) + 48px);
+  bottom: 56px;
+  height: 130px;
+  padding: 10px 14px;
+}
+#ws-panel-console .console-line { opacity: 0.85; margin-bottom: 4px; }
+#ws-panel-console .console-line.prompt { color: var(--color-signal); }
+#ws-panel-console input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--color-panel-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  flex: 1;
+}
+#ws-panel-console .console-input-row { display: flex; align-items: center; gap: 6px; margin-top: auto; }
+
+#ws-panel-wave .wave-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+#ws-panel-wave .wave-row .wave-name { width: 52px; flex-shrink: 0; opacity: 0.7; }
+#ws-panel-wave svg { display: block; }
+
+#ws-panel-outline {
+  top: var(--space-2);
+  right: calc(var(--space-2) + 48px);
+  bottom: var(--space-2);
+  width: 168px;
+  padding: 12px;
+}
+#ws-panel-outline .outline-title { opacity: 0.6; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
+#ws-panel-outline .outline-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 8px; border-radius: 5px; margin-bottom: 4px;
+  background: var(--color-panel-dark-2);
+}
+#ws-panel-outline .outline-empty { opacity: 0.4; font-family: var(--font-body); font-size: 12px; }
+
+/* editable code block placed directly on the canvas, behaves like a gate */
+.ws-code-block {
+  position: absolute;
+  width: 200px;
+  min-height: 96px;
+  background: var(--color-panel-dark);
+  border: 2px solid var(--color-circuit-blue);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.14);
+  resize: both;
+}
+.ws-code-block:hover { border-color: var(--color-signal); }
+.ws-code-block .ws-code-header {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--color-panel-dark-2);
+  color: var(--color-signal);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 4px 8px;
+}
+.ws-code-block .ws-code-remove { cursor: pointer; opacity: 0.7; }
+.ws-code-block .ws-code-remove:hover { opacity: 1; color: var(--color-danger); }
+.ws-code-block .ws-code-body {
+  display: flex;
+  height: calc(100% - 22px);
+}
+.ws-code-block .ws-code-gutter {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-panel-text);
+  opacity: 0.35;
+  padding: 6px 4px;
+  text-align: right;
+  user-select: none;
+  min-width: 18px;
+}
+.ws-code-block .ws-code-editable {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-panel-text);
+  padding: 6px 8px 6px 4px;
+  outline: none;
+  white-space: pre;
+  overflow: auto;
+}
+
+/* workspace caption, bottom right corner */
+.ws-caption {
+  position: absolute;
+  bottom: 6px;
+  right: 12px;
+  z-index: 3;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--color-ink-soft);
+  opacity: 0.7;
+}
+
+/* the canvas drop surface itself */
+.ws-surface {
+  position: absolute;
+  inset: 0;
+  padding-left: 70px; /* matches the gate palette rail width + gap */
+}
+/* A placed gate is no longer a labeled box — it's the actual schematic
+   symbol (AND's D-curve, OR's shield, XOR's double back-curve, NOT's
+   triangle+bubble, IN/OUT port flags), drawn as inline SVG with real
+   pin stubs. The wrapper carries no background/border of its own;
+   the drawn shape *is* the component. */
+.ws-placed-gate {
+  position: absolute;
+  width: 90px;
+  height: 54px;
+  cursor: grab;
+  color: var(--color-circuit-blue-dark);
+  filter: drop-shadow(0 2px 5px rgba(0,0,0,0.12));
+}
+.ws-placed-gate svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ws-placed-gate .gate-body { stroke: currentColor; stroke-width: 2.25; }
+.ws-placed-gate .gate-pin { stroke: currentColor; stroke-width: 2.25; }
+.ws-placed-gate .gate-pin-dot { fill: currentColor; }
+.ws-placed-gate .gate-bubble { stroke: currentColor; stroke-width: 2.25; fill: var(--color-canvas-bg); }
+.ws-placed-gate:active { cursor: grabbing; }
+.ws-placed-gate:hover { color: var(--color-signal); filter: drop-shadow(0 3px 7px rgba(0,0,0,0.16)); }
+.ws-placed-gate::after {
+  content: "✕";
+  position: absolute;
+  top: -6px; right: 10px;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--color-danger);
+  color: white;
+  font-size: 9px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  filter: none;
+}
+.ws-placed-gate:hover::after { display: flex; }
+.ws-placed-gate.is-active { color: var(--color-signal); filter: drop-shadow(0 0 0 2px var(--color-signal)) drop-shadow(0 2px 5px rgba(0,0,0,0.12)); }
+.ws-code-block.is-active { box-shadow: 0 0 0 2px var(--color-signal); }
+
+/* IN/OUT ports keep their own accent regardless of hover state, since
+   the color itself carries meaning (blue = source, orange = sink) */
+.ws-placed-gate[data-gate-type="IN"] { color: var(--color-circuit-blue); }
+.ws-placed-gate[data-gate-type="OUT"] { color: var(--color-signal); }
+.ws-placed-gate[data-gate-type="IN"]:hover,
+.ws-placed-gate[data-gate-type="OUT"]:hover { color: var(--color-circuit-blue-dark); }
+
+.ws-empty-hint {
+  position: absolute;
+  bottom: 28px;
+  right: 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-ink-soft);
+  opacity: 0.6;
+  pointer-events: none;
+  text-align: right;
+}
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+.footer {
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-4) 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.footer-word {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+}
+.footer-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-ink-soft);
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="nav-logo"><span class="mark"></span>chand</div>
+    <ul class="nav-links">
+      <li><a href="#offers">What it offers</a></li>
+      <li><a href="#docs">Docs</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="btn btn--ghost btn--rounded btn--sm">Sign in</button>
+      <button class="btn btn--primary btn--rounded btn--sm">Try it now</button>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <section class="demo-section">
+    <p class="section-eyebrow">Foundations</p>
+    <h2 class="section-title">Color</h2>
+    <div class="swatch-grid">
+      <div class="swatch"><div class="swatch-color" style="background:var(--color-paper)"></div><div class="swatch-meta"><div class="swatch-name">Paper</div><div class="swatch-hex">#F5F0E6</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:var(--color-paper-raised)"></div><div class="swatch-meta"><div class="swatch-name">Paper Raised</div><div class="swatch-hex">#FAF9F3</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:var(--color-ink)"></div><div class="swatch-meta"><div class="swatch-name">Ink</div><div class="swatch-hex">#20201C</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:var(--color-ink-soft)"></div><div class="swatch-meta"><div class="swatch-name">Ink Soft</div><div class="swatch-hex">#5B5850</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:var(--color-circuit-blue)"></div><div class="swatch-meta"><div class="swatch-name">Circuit Blue</div><div class="swatch-hex">#2B4C7E</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:var(--color-circuit-blue-dark)"></div><div class="swatch-meta"><div class="swatch-name">Circuit Blue Dark</div><div class="swatch-hex">#1D3557</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:var(--color-circuit-blue-soft)"></div><div class="swatch-meta"><div class="swatch-name">Circuit Blue Soft</div><div class="swatch-hex">#EAF0F8</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:var(--color-signal)"></div><div class="swatch-meta"><div class="swatch-name">Signal</div><div class="swatch-hex">#C4622D</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:var(--color-danger)"></div><div class="swatch-meta"><div class="swatch-name">Danger</div><div class="swatch-hex">#B23A2E</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:var(--color-success)"></div><div class="swatch-meta"><div class="swatch-name">Success</div><div class="swatch-hex">#3D7A4C</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:var(--color-panel-dark)"></div><div class="swatch-meta"><div class="swatch-name">Panel Dark</div><div class="swatch-hex">#1D2A3D</div></div></div>
+      <div class="swatch"><div class="swatch-color" style="background:var(--color-canvas-bg)"></div><div class="swatch-meta"><div class="swatch-name">Canvas BG</div><div class="swatch-hex">#EEEAE0</div></div></div>
+    </div>
+  </section>
+
+  <section class="demo-section">
+    <p class="section-eyebrow">Foundations</p>
+    <h2 class="section-title">Type scale</h2>
+    <div class="type-row"><span class="type-label">display</span><span class="type-display">Chand</span></div>
+    <div class="type-row"><span class="type-label">h1</span><span class="type-h1">Design circuits in the browser</span></div>
+    <div class="type-row"><span class="type-label">h2</span><span class="type-h2">Workspace preview</span></div>
+    <div class="type-row"><span class="type-label">h3</span><span class="type-h3">Half-adder module</span></div>
+    <div class="type-row"><span class="type-label">body-lg</span><span class="type-body-lg">A browser-based HDL and simulation workspace, built for people who think in gates.</span></div>
+    <div class="type-row"><span class="type-label">body</span><span class="type-body">Body copy for cards, descriptions, and longer explanations across the app.</span></div>
+    <div class="type-row"><span class="type-label">caption</span><span class="type-caption">Last saved 2 minutes ago</span></div>
+    <div class="type-row"><span class="type-label">mono</span><span class="type-mono">module half_adder(a, b, sum, carry);</span></div>
+  </section>
+
+  <section class="demo-section">
+    <p class="section-eyebrow">Components</p>
+    <h2 class="section-title">Buttons</h2>
+
+    <div class="btn-row">
+      <button class="btn btn--primary btn--rounded btn--sm">Primary sm</button>
+      <button class="btn btn--primary btn--rounded btn--md">Primary md</button>
+      <button class="btn btn--primary btn--rounded btn--lg">Primary lg</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn--ghost btn--rounded btn--md">Ghost</button>
+      <button class="btn btn--signal btn--rounded btn--md">Signal</button>
+      <button class="btn btn--danger-ghost btn--rounded btn--md">Destructive</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn--primary btn--pill btn--md">Pill shape</button>
+      <button class="btn btn--ghost btn--pill btn--md">Pill ghost</button>
+      <button class="btn btn--primary btn--square btn--md">Square corners</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn--primary btn--icon" title="Add">+</button>
+      <button class="btn btn--ghost btn--icon" title="Settings">⚙</button>
+      <button class="btn btn--ghost btn--icon" title="Delete">🗑</button>
+      <span class="badge">● unsaved</span>
+      <span class="pin-label">SUM</span>
+      <span class="pin-label">CARRY</span>
+    </div>
+  </section>
+
+  <section class="demo-section">
+    <p class="section-eyebrow">Components</p>
+    <h2 class="section-title">Code blocks</h2>
+    <p class="type-body">Inline reference like <code class="inline-code">wire sum</code> sits directly in a sentence.</p>
+
+    <div class="code-block code-block--light">
+      <div class="code-block-header">chand.hdl</div>
+      <div class="code-lines">
+        <div class="line"><span class="line-no">1</span><span>module half_adder(a, b, sum, carry);</span></div>
+        <div class="line"><span class="line-no">2</span><span>&nbsp;&nbsp;xor(sum, a, b);</span></div>
+        <div class="line"><span class="line-no">3</span><span>&nbsp;&nbsp;and(carry, a, b);</span></div>
+        <div class="line"><span class="line-no">4</span><span>endmodule</span></div>
+      </div>
+    </div>
+
+    <div class="code-block code-block--dark">
+      <div class="code-block-header">compiled // netlist.out</div>
+      <div class="code-lines">
+        <div class="line"><span class="line-no">1</span><span>GATE&nbsp;&nbsp;XOR&nbsp;&nbsp;in[a,b]&nbsp;&nbsp;out[sum]</span></div>
+        <div class="line"><span class="line-no">2</span><span>GATE&nbsp;&nbsp;AND&nbsp;&nbsp;in[a,b]&nbsp;&nbsp;out[carry]</span></div>
+        <div class="line"><span class="line-no">3</span><span>NET&nbsp;&nbsp;&nbsp;sum&nbsp;&nbsp;&nbsp;-> OUT_0</span></div>
+        <div class="line"><span class="line-no">4</span><span>NET&nbsp;&nbsp;&nbsp;carry -> OUT_1</span></div>
+      </div>
+    </div>
+
+    <div class="code-block code-block--light code-block--draggable" draggable="true">
+      <span class="drag-handle">⠿ drag</span>
+      <div class="code-block-header">reusable snippet</div>
+      <div class="code-lines">
+        <div class="line"><span class="line-no">1</span><span>wire tmp;</span></div>
+        <div class="line"><span class="line-no">2</span><span>xor(tmp, a, b);</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="demo-section">
+    <p class="section-eyebrow">Components</p>
+    <h2 class="section-title">Component icons</h2>
+    <p class="type-body" style="margin-top:-8px; margin-bottom:16px;">
+      Redrawn as flat schematic-style vectors in the app's own linework — same stroke weight
+      and color as everything else — instead of the photographed/segmented sketches. This is
+      what actually goes in the palette rail.
+    </p>
+    <div class="icon-grid">
+
+      <div class="icon-card">
+        <svg width="46" height="40" viewBox="0 0 46 40">
+          <line x1="0" y1="12" x2="6" y2="12" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <line x1="0" y1="28" x2="6" y2="28" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <line x1="34" y1="20" x2="46" y2="20" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <path d="M6,6 H20 A14,14 0 0 1 20,34 H6 Z" fill="var(--color-circuit-blue)" stroke="var(--color-circuit-blue-dark)" stroke-width="2"/>
+        </svg>
+        <div class="icon-label">AND</div>
+      </div>
+
+      <div class="icon-card">
+        <svg width="46" height="40" viewBox="0 0 46 40">
+          <line x1="0" y1="12" x2="8" y2="12" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <line x1="0" y1="28" x2="8" y2="28" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <line x1="36" y1="20" x2="46" y2="20" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <path d="M6,6 Q22,6 36,20 Q22,34 6,34 Q14,20 6,6 Z" fill="var(--color-circuit-blue)" stroke="var(--color-circuit-blue-dark)" stroke-width="2"/>
+        </svg>
+        <div class="icon-label">OR</div>
+      </div>
+
+      <div class="icon-card">
+        <svg width="46" height="40" viewBox="0 0 46 40">
+          <line x1="0" y1="12" x2="8" y2="12" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <line x1="0" y1="28" x2="8" y2="28" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <line x1="36" y1="20" x2="46" y2="20" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <path d="M8,6 Q24,6 38,20 Q24,34 8,34 Q16,20 8,6 Z" fill="var(--color-circuit-blue)" stroke="var(--color-circuit-blue-dark)" stroke-width="2"/>
+          <path d="M2,6 Q10,20 2,34" fill="none" stroke="var(--color-circuit-blue-dark)" stroke-width="2"/>
+        </svg>
+        <div class="icon-label">XOR</div>
+      </div>
+
+      <div class="icon-card">
+        <svg width="46" height="40" viewBox="0 0 46 40">
+          <line x1="0" y1="20" x2="6" y2="20" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <line x1="36" y1="20" x2="46" y2="20" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <path d="M6,6 L6,34 L28,20 Z" fill="var(--color-circuit-blue)" stroke="var(--color-circuit-blue-dark)" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="32" cy="20" r="4" fill="var(--color-paper-raised)" stroke="var(--color-circuit-blue-dark)" stroke-width="2"/>
+        </svg>
+        <div class="icon-label">NOT</div>
+      </div>
+
+      <div class="icon-card">
+        <svg width="46" height="40" viewBox="0 0 46 40">
+          <rect x="6" y="8" width="34" height="24" rx="4" fill="var(--color-circuit-blue)" stroke="var(--color-circuit-blue-dark)" stroke-width="2"/>
+          <line x1="0" y1="14" x2="6" y2="14" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <line x1="0" y1="26" x2="6" y2="26" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <line x1="40" y1="14" x2="46" y2="14" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <line x1="40" y1="26" x2="46" y2="26" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <text x="23" y="24" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="var(--color-paper-raised)">IC</text>
+        </svg>
+        <div class="icon-label">General IC</div>
+      </div>
+
+      <div class="icon-card">
+        <svg width="46" height="40" viewBox="0 0 46 40">
+          <path d="M6,6 H24 L34,20 L24,34 H6 Z" fill="var(--color-circuit-blue)" stroke="var(--color-circuit-blue-dark)" stroke-width="2" stroke-linejoin="round"/>
+          <line x1="0" y1="20" x2="6" y2="20" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <line x1="34" y1="20" x2="46" y2="20" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <text x="16" y="24" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" font-weight="700" fill="var(--color-paper-raised)">ALU</text>
+        </svg>
+        <div class="icon-label">ALU</div>
+      </div>
+
+      <div class="icon-card">
+        <svg width="46" height="40" viewBox="0 0 46 40">
+          <rect x="6" y="10" width="34" height="20" rx="10" fill="var(--color-circuit-blue)" stroke="var(--color-circuit-blue-dark)" stroke-width="2"/>
+          <line x1="0" y1="20" x2="6" y2="20" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <line x1="40" y1="20" x2="46" y2="20" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <text x="23" y="24" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.5" font-weight="700" fill="var(--color-paper-raised)">CTRL</text>
+        </svg>
+        <div class="icon-label">Controller</div>
+      </div>
+
+      <div class="icon-card">
+        <svg width="46" height="40" viewBox="0 0 46 40">
+          <rect x="6" y="8" width="34" height="24" rx="5" fill="var(--color-circuit-blue)" stroke="var(--color-circuit-blue-dark)" stroke-width="2"/>
+          <line x1="0" y1="14" x2="6" y2="14" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <line x1="0" y1="26" x2="6" y2="26" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <line x1="40" y1="20" x2="46" y2="20" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <text x="23" y="24" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="var(--color-paper-raised)">IS</text>
+        </svg>
+        <div class="icon-label">IS Block</div>
+      </div>
+
+      <div class="icon-card">
+        <svg width="46" height="40" viewBox="0 0 46 40">
+          <line x1="0" y1="20" x2="10" y2="20" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <line x1="36" y1="20" x2="46" y2="20" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <rect x="10" y="12" width="26" height="16" rx="3" fill="var(--color-circuit-blue)" stroke="var(--color-circuit-blue-dark)" stroke-width="2"/>
+        </svg>
+        <div class="icon-label">Resistor</div>
+      </div>
+
+      <div class="icon-card">
+        <svg width="46" height="40" viewBox="0 0 46 40">
+          <line x1="0" y1="20" x2="19" y2="20" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <line x1="27" y1="20" x2="46" y2="20" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <rect x="16" y="7" width="6" height="26" rx="1.5" fill="var(--color-circuit-blue)"/>
+          <rect x="24" y="7" width="6" height="26" rx="1.5" fill="var(--color-circuit-blue)"/>
+        </svg>
+        <div class="icon-label">Capacitor</div>
+      </div>
+
+      <div class="icon-card">
+        <svg width="46" height="40" viewBox="0 0 46 40">
+          <rect x="10" y="6" width="26" height="26" rx="4" fill="var(--color-ink)"/>
+          <rect x="13" y="8" width="20" height="3" rx="1.5" fill="var(--color-circuit-blue)"/>
+          <rect x="13" y="27" width="20" height="3" rx="1.5" fill="var(--color-circuit-blue)"/>
+          <rect x="13" y="17.5" width="20" height="3" rx="1.5" fill="var(--color-circuit-blue)"/>
+          <rect x="11.5" y="10" width="3" height="8" rx="1.5" fill="var(--color-circuit-blue)"/>
+          <rect x="31.5" y="10" width="3" height="8" rx="1.5" fill="var(--color-circuit-blue)"/>
+          <rect x="11.5" y="20" width="3" height="8" rx="1.5" fill="var(--color-border)" opacity="0.5"/>
+          <rect x="31.5" y="20" width="3" height="8" rx="1.5" fill="var(--color-circuit-blue)"/>
+        </svg>
+        <div class="icon-label">7-Segment</div>
+      </div>
+
+      <div class="icon-card">
+        <svg width="46" height="40" viewBox="0 0 46 40">
+          <line x1="0" y1="20" x2="6" y2="20" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <line x1="26" y1="20" x2="34" y2="20" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <path d="M6,6 L6,34 L26,20 Z" fill="var(--color-signal)" stroke="var(--color-circuit-blue-dark)" stroke-width="2" stroke-linejoin="round"/>
+          <line x1="26" y1="6" x2="26" y2="34" stroke="var(--color-circuit-blue)" stroke-width="3"/>
+          <line x1="18" y1="6" x2="24" y2="0" stroke="var(--color-signal)" stroke-width="1.5"/>
+          <line x1="22" y1="6" x2="28" y2="0" stroke="var(--color-signal)" stroke-width="1.5"/>
+        </svg>
+        <div class="icon-label">LED</div>
+      </div>
+
+      <div class="icon-card">
+        <svg width="46" height="40" viewBox="0 0 46 40">
+          <line x1="23" y1="34" x2="23" y2="22" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <line x1="12" y1="22" x2="34" y2="22" stroke="var(--color-circuit-blue)" stroke-width="2.5"/>
+          <line x1="17" y1="16" x2="29" y2="16" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <line x1="21" y1="10" x2="25" y2="10" stroke="var(--color-circuit-blue)" stroke-width="1.5"/>
+        </svg>
+        <div class="icon-label">VCC</div>
+      </div>
+
+      <div class="icon-card">
+        <svg width="46" height="40" viewBox="0 0 46 40">
+          <line x1="23" y1="6" x2="23" y2="18" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <line x1="12" y1="18" x2="34" y2="18" stroke="var(--color-circuit-blue)" stroke-width="2.5"/>
+          <line x1="16" y1="24" x2="30" y2="24" stroke="var(--color-circuit-blue)" stroke-width="2"/>
+          <line x1="20" y1="30" x2="26" y2="30" stroke="var(--color-circuit-blue)" stroke-width="1.5"/>
+        </svg>
+        <div class="icon-label">GND</div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="demo-section">
+    <p class="section-eyebrow">The signature piece</p>
+    <h2 class="section-title">Workspace canvas</h2>
+    <p class="type-body" style="margin-top:-8px; margin-bottom:16px;">
+      Drag a gate from the rail onto the grid. Each gate is drawn as its real IEEE/ANSI
+      schematic symbol — AND's D-curve, OR's shield, XOR's double back-curve, NOT's
+      triangle-and-bubble — with actual pin stubs, not a labeled box. The gate rail on
+      the <strong>left</strong> is split into <strong>Basic</strong> gates and your own
+      <strong>Custom</strong> modules. A separate wire-tools rail on the
+      <strong>right</strong> holds select/draw/join/erase for wiring pins together
+      later. Hovering a gate pops a small label callout instead of resizing the whole
+      rail, so neighboring gates never shift under your cursor.
+    </p>
+
+    <div class="workspace" id="workspace">
+      <div class="ws-wire-tools">
+        <button class="wt-btn" id="wt-select" title="Select">
+          <svg viewBox="0 0 24 24"><path d="M5 3 L5 19 L9.5 15 L12.5 21 L15 19.5 L12 13.5 L18 13 Z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+          <span class="ws-gate-tooltip">Select<small>probe / move</small></span>
+        </button>
+        <button class="wt-btn" id="wt-wire" title="Draw wire">
+          <svg viewBox="0 0 24 24"><path d="M4.5,19.5 L19.5,4.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><circle cx="4.5" cy="19.5" r="2.6" fill="currentColor"/><circle cx="19.5" cy="4.5" r="2.6" fill="currentColor"/></svg>
+          <span class="ws-gate-tooltip">Draw wire<small>pin → pin</small></span>
+        </button>
+        <button class="wt-btn" id="wt-join" title="Join two wire points">
+          <svg viewBox="0 0 24 24"><path d="M4,6 C13,6 13,18 4,18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="4" cy="6" r="2.4" fill="currentColor"/><circle cx="4" cy="18" r="2.4" fill="currentColor"/><circle cx="16" cy="12" r="3" fill="currentColor"/></svg>
+          <span class="ws-gate-tooltip">Join points<small>merge nets</small></span>
+        </button>
+        <button class="wt-btn" id="wt-erase" title="Remove wire">
+          <svg viewBox="0 0 24 24"><g transform="rotate(45 12 12)"><rect x="5" y="8" width="14" height="8" rx="2" fill="currentColor"/><rect x="5" y="12.5" width="14" height="3.5" rx="1.2" fill="currentColor" opacity="0.45"/></g></svg>
+          <span class="ws-gate-tooltip">Remove wire<small>click a net</small></span>
+        </button>
+      </div>
+
+      <div class="ws-palette">
+        <div class="ws-palette-group-label">Basic</div>
+        <div class="ws-gate" draggable="true" data-gate="AND">
+          <svg class="ws-gate-glyph" viewBox="0 0 40 26" xmlns="http://www.w3.org/2000/svg">
+            <line class="pin-line" x1="0" y1="7" x2="10" y2="7"/>
+            <line class="pin-line" x1="0" y1="19" x2="10" y2="19"/>
+            <path class="body" d="M10,4 L20,4 A9,9 0 0 1 20,22 L10,22 Z"/>
+            <line class="pin-line" x1="29" y1="13" x2="40" y2="13"/>
+          </svg>
+          <span class="ws-gate-tooltip">AND<small>2-in</small></span>
+        </div>
+        <div class="ws-gate" draggable="true" data-gate="OR">
+          <svg class="ws-gate-glyph" viewBox="0 0 40 26" xmlns="http://www.w3.org/2000/svg">
+            <line class="pin-line" x1="0" y1="7" x2="10" y2="7"/>
+            <line class="pin-line" x1="0" y1="19" x2="10" y2="19"/>
+            <path class="body" d="M10,4 Q18,4 30,13 Q18,22 10,22 Q14,13 10,4 Z"/>
+            <line class="pin-line" x1="30" y1="13" x2="40" y2="13"/>
+          </svg>
+          <span class="ws-gate-tooltip">OR<small>2-in</small></span>
+        </div>
+        <div class="ws-gate" draggable="true" data-gate="XOR">
+          <svg class="ws-gate-glyph" viewBox="0 0 40 26" xmlns="http://www.w3.org/2000/svg">
+            <line class="pin-line" x1="0" y1="7" x2="8" y2="7"/>
+            <line class="pin-line" x1="0" y1="19" x2="8" y2="19"/>
+            <path class="body" d="M6,4 Q10,13 6,22" fill="none"/>
+            <path class="body" d="M10,4 Q18,4 30,13 Q18,22 10,22 Q14,13 10,4 Z"/>
+            <line class="pin-line" x1="30" y1="13" x2="40" y2="13"/>
+          </svg>
+          <span class="ws-gate-tooltip">XOR<small>2-in</small></span>
+        </div>
+        <div class="ws-gate" draggable="true" data-gate="NOT">
+          <svg class="ws-gate-glyph" viewBox="0 0 40 26" xmlns="http://www.w3.org/2000/svg">
+            <line class="pin-line" x1="0" y1="13" x2="10" y2="13"/>
+            <path class="body" d="M10,4 L10,22 L26,13 Z"/>
+            <circle class="body" cx="29.5" cy="13" r="3"/>
+            <line class="pin-line" x1="33" y1="13" x2="40" y2="13"/>
+          </svg>
+          <span class="ws-gate-tooltip">NOT<small>1-in</small></span>
+        </div>
+        <div class="ws-gate" draggable="true" data-gate="IN">
+          <svg class="ws-gate-glyph" viewBox="0 0 40 26" xmlns="http://www.w3.org/2000/svg">
+            <path class="body" d="M8,7 L26,7 L32,13 L26,19 L8,19 Z"/>
+            <line class="pin-line" x1="32" y1="13" x2="40" y2="13"/>
+          </svg>
+          <span class="ws-gate-tooltip">IN<small>source</small></span>
+        </div>
+        <div class="ws-gate" draggable="true" data-gate="OUT">
+          <svg class="ws-gate-glyph" viewBox="0 0 40 26" xmlns="http://www.w3.org/2000/svg">
+            <line class="pin-line" x1="0" y1="13" x2="8" y2="13"/>
+            <path class="body" d="M8,7 L26,7 L32,13 L26,19 L8,19 Z"/>
+          </svg>
+          <span class="ws-gate-tooltip">OUT<small>sink</small></span>
+        </div>
+
+        <div class="ws-palette-divider"></div>
+        <div class="ws-palette-group-label">Custom</div>
+        <div class="ws-gate ws-gate--custom" draggable="true" data-gate="MUX21">
+          <svg class="ws-gate-glyph" viewBox="0 0 40 26" xmlns="http://www.w3.org/2000/svg">
+            <line class="pin-line" x1="0" y1="5" x2="9" y2="5"/>
+            <line class="pin-line" x1="0" y1="13" x2="9" y2="13"/>
+            <line class="pin-line" x1="0" y1="21" x2="9" y2="21"/>
+            <rect class="body" x="9" y="2" width="20" height="22" rx="2"/>
+            <text x="19" y="16" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7" font-weight="700" fill="currentColor">MUX</text>
+            <line class="pin-line" x1="29" y1="13" x2="40" y2="13"/>
+          </svg>
+          <span class="ws-gate-tooltip">MUX2:1<small>user-defined</small></span>
+        </div>
+        <div class="ws-gate ws-gate--add" title="Define new gate">
+          <span>+</span>
+          <span class="ws-gate-tooltip">New custom gate<small>from a saved module</small></span>
+        </div>
+
+        <div class="ws-palette-divider"></div>
+        <div class="ws-gate" draggable="true" data-gate="CODE" style="background:var(--color-panel-dark-2); border-color: var(--color-signal);">
+          <span style="display:block; font-family:var(--font-mono); font-weight:700; font-size:14px; color:var(--color-signal); text-align:center;">{}</span>
+          <span class="ws-gate-tooltip" style="color:var(--color-signal);">CODE<small style="opacity:.8;">write code</small></span>
+        </div>
+      </div>
+
+      <div class="ws-keyhints">
+        <div class="row"><span class="key">drag</span> FROM RAIL → PLACE GATE</div>
+        <div class="row"><span class="key">drag</span> A PLACED GATE → MOVE IT</div>
+        <div class="row"><span class="key">click</span> A PLACED GATE → DELETE IT</div>
+        <div class="row"><span class="key">click</span> ✕ ON A CODE BLOCK → DELETE IT</div>
+      </div>
+
+      <div class="ws-stats">
+        <div class="ws-stat accent" id="stat-gates">0<span style="opacity:.6;font-weight:400">gates</span></div>
+        <div class="ws-stat warn" id="stat-unsaved" style="display:none;">●</div>
+        <button class="ws-stat" id="ws-clear" title="Clear all" style="cursor:pointer; background:var(--color-panel-dark-2);">🗑</button>
+      </div>
+
+      <div class="ws-surface" id="ws-surface">
+        <div class="ws-empty-hint" id="ws-empty-hint">drag a gate here to place it</div>
+      </div>
+
+      <div class="ws-panel" id="ws-panel-console">
+        <div class="console-line prompt">chand console — read only demo</div>
+        <div class="console-line" id="console-log">0 gates on canvas.</div>
+        <div class="console-input-row">
+          <span style="color:var(--color-signal);">&gt;</span>
+          <input type="text" placeholder="type a command…" disabled>
+        </div>
+      </div>
+
+      <div class="ws-panel" id="ws-panel-wave">
+        <div class="wave-row">
+          <span class="wave-name">a</span>
+          <svg width="220" height="18" viewBox="0 0 220 18"><path d="M0,14 L20,14 L20,4 L60,4 L60,14 L100,14 L100,4 L140,4 L140,14 L180,14 L180,4 L220,4" fill="none" stroke="var(--color-circuit-blue)" stroke-width="2"/></svg>
+        </div>
+        <div class="wave-row">
+          <span class="wave-name">b</span>
+          <svg width="220" height="18" viewBox="0 0 220 18"><path d="M0,4 L40,4 L40,14 L80,14 L80,4 L120,4 L120,14 L160,14 L160,4 L220,4" fill="none" stroke="var(--color-circuit-blue)" stroke-width="2"/></svg>
+        </div>
+        <div class="wave-row">
+          <span class="wave-name">sum</span>
+          <svg width="220" height="18" viewBox="0 0 220 18"><path d="M0,14 L20,14 L20,4 L40,4 L40,14 L80,14 L80,4 L100,4 L100,14 L140,14 L140,4 L160,4 L160,14 L220,14" fill="none" stroke="var(--color-signal)" stroke-width="2"/></svg>
+        </div>
+      </div>
+
+      <div class="ws-panel" id="ws-panel-outline">
+        <div class="outline-title">Gates on canvas</div>
+        <div id="outline-list"><div class="outline-empty">nothing placed yet</div></div>
+      </div>
+
+      <div class="ws-caption" id="ws-caption">chand.workspace — autosaved</div>
+
+      <div class="ws-dock">
+        <button title="Rotate selected block" id="tool-rotate">⟳</button>
+        <button title="Duplicate selected block" id="tool-duplicate">⧉</button>
+        <button title="Align all blocks to grid" id="tool-align">▦</button>
+        <span style="width:1px; background:var(--color-border); margin:2px 2px;"></span>
+        <button title="Command line" id="tool-console">&gt;_</button>
+        <button title="Wave viewer" id="tool-wave">∿</button>
+        <button title="Outline" id="tool-outline">☰</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="demo-section">
+    <p class="section-eyebrow">The signature piece</p>
+    <h2 class="section-title">Canvas grid styles</h2>
+    <p class="type-body" style="margin-top:-8px; margin-bottom:16px;">
+      Same empty surface, different grid treatments — no tools or gates, just exploring
+      what the backdrop itself could look like before committing to one.
+    </p>
+    <div class="grid-style-grid">
+      <div class="grid-style-swatch">
+        <div class="grid-style-canvas grid-style--dot-fine"></div>
+        <div class="grid-style-meta">Dot grid — fine (current)</div>
+      </div>
+      <div class="grid-style-swatch">
+        <div class="grid-style-canvas grid-style--dot-coarse"></div>
+        <div class="grid-style-meta">Dot grid — coarse</div>
+      </div>
+      <div class="grid-style-swatch">
+        <div class="grid-style-canvas grid-style--lines"></div>
+        <div class="grid-style-meta">Line grid — graph paper</div>
+      </div>
+      <div class="grid-style-swatch">
+        <div class="grid-style-canvas grid-style--blueprint"></div>
+        <div class="grid-style-meta">Blueprint grid — major/minor lines</div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<footer class="footer">
+  <div class="wrap" style="display:flex; align-items:center; justify-content:space-between; width:100%; flex-wrap:wrap; gap:16px;">
+    <div class="footer-word">chand</div>
+    <div class="footer-meta">graduation project — software track</div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  const surface = document.getElementById('ws-surface');
+  const emptyHint = document.getElementById('ws-empty-hint');
+  const statGates = document.getElementById('stat-gates');
+  const statUnsaved = document.getElementById('stat-unsaved');
+  const clearBtn = document.getElementById('ws-clear');
+  const consoleLog = document.getElementById('console-log');
+  const outlineList = document.getElementById('outline-list');
+  const GRID = 26;
+  let blocks = []; // { id, type, el, rotation }
+  let nextId = 1;
+  let activeBlockId = null;
+
+  function setActive(id) {
+    activeBlockId = id;
+    blocks.forEach(function (b) {
+      b.el.classList.toggle('is-active', b.id === id);
+    });
+  }
+
+  function snap(v) { return Math.round(v / GRID) * GRID; }
+
+  // makes an already-placed block draggable to a new position. If the
+  // mouse never moves past a small threshold, onClick fires instead —
+  // this is what lets a gate be both "drag to move" and "click to delete".
+  function makeMovable(el, handleEl, id, onClick) {
+    handleEl.addEventListener('mousedown', function (e) {
+      if (e.target.closest('.ws-code-remove')) return;
+      e.preventDefault();
+      setActive(id);
+      const rect = surface.getBoundingClientRect();
+      const startX = e.clientX, startY = e.clientY;
+      const origLeft = parseFloat(el.style.left) || 0;
+      const origTop = parseFloat(el.style.top) || 0;
+      let moved = false;
+
+      function onMouseMove(ev) {
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+        let newLeft = Math.max(0, Math.min(origLeft + dx, rect.width - el.offsetWidth));
+        let newTop = Math.max(0, Math.min(origTop + dy, rect.height - el.offsetHeight));
+        el.style.left = newLeft + 'px';
+        el.style.top = newTop + 'px';
+      }
+      function onMouseUp() {
+        document.removeEventListener('mousemove', onMouseMove);
+        document.removeEventListener('mouseup', onMouseUp);
+        if (moved) {
+          el.style.left = snap(parseFloat(el.style.left)) + 'px';
+          el.style.top = snap(parseFloat(el.style.top)) + 'px';
+        } else if (onClick) {
+          onClick();
+        }
+      }
+      document.addEventListener('mousemove', onMouseMove);
+      document.addEventListener('mouseup', onMouseUp);
+    });
+  }
+
+  function refreshAll() {
+    statGates.firstChild.textContent = blocks.length + ' ';
+    emptyHint.style.display = blocks.length === 0 ? 'block' : 'none';
+    statUnsaved.style.display = blocks.length > 0 ? 'flex' : 'none';
+    consoleLog.textContent = blocks.length + ' gate' + (blocks.length === 1 ? '' : 's') + ' on canvas.';
+    renderOutline();
+  }
+
+  function renderOutline() {
+    if (blocks.length === 0) {
+      outlineList.innerHTML = '<div class="outline-empty">nothing placed yet</div>';
+      return;
+    }
+    outlineList.innerHTML = blocks.map(function (b) {
+      return '<div class="outline-item"><span>' + b.type + '</span><span style="opacity:.5;">#' + b.id + '</span></div>';
+    }).join('');
+  }
+
+  function removeBlock(id) {
+    const b = blocks.find(function (x) { return x.id === id; });
+    if (!b) return;
+    b.el.remove();
+    blocks = blocks.filter(function (x) { return x.id !== id; });
+    if (activeBlockId === id) activeBlockId = null;
+    refreshAll();
+  }
+
+  // Real schematic symbols, not labeled boxes — the shape itself carries
+  // the gate's identity (IEEE/ANSI style), each with actual pin stubs.
+  // viewBox is 0 0 90 54 for every logic gate so pin y-coordinates line up.
+  const GATE_SVG = {
+    AND:
+      '<line class="gate-pin" x1="0" y1="16" x2="16" y2="16"/><circle class="gate-pin-dot" cx="0" cy="16" r="2.5"/>' +
+      '<line class="gate-pin" x1="0" y1="38" x2="16" y2="38"/><circle class="gate-pin-dot" cx="0" cy="38" r="2.5"/>' +
+      '<path class="gate-body" fill="var(--color-canvas-bg)" d="M16,8 L35,8 A19,19 0 0 1 35,46 L16,46 Z"/>' +
+      '<line class="gate-pin" x1="54" y1="27" x2="90" y2="27"/><circle class="gate-pin-dot" cx="90" cy="27" r="2.5"/>',
+    OR:
+      '<line class="gate-pin" x1="0" y1="16" x2="17" y2="16"/><circle class="gate-pin-dot" cx="0" cy="16" r="2.5"/>' +
+      '<line class="gate-pin" x1="0" y1="38" x2="17" y2="38"/><circle class="gate-pin-dot" cx="0" cy="38" r="2.5"/>' +
+      '<path class="gate-body" fill="var(--color-canvas-bg)" d="M16,8 Q34,8 60,27 Q34,46 16,46 Q26,27 16,8 Z"/>' +
+      '<line class="gate-pin" x1="60" y1="27" x2="90" y2="27"/><circle class="gate-pin-dot" cx="90" cy="27" r="2.5"/>',
+    XOR:
+      '<line class="gate-pin" x1="0" y1="16" x2="9" y2="16"/><circle class="gate-pin-dot" cx="0" cy="16" r="2.5"/>' +
+      '<line class="gate-pin" x1="0" y1="38" x2="9" y2="38"/><circle class="gate-pin-dot" cx="0" cy="38" r="2.5"/>' +
+      '<path class="gate-body" fill="none" d="M8,8 Q18,27 8,46"/>' +
+      '<path class="gate-body" fill="var(--color-canvas-bg)" d="M16,8 Q34,8 60,27 Q34,46 16,46 Q26,27 16,8 Z"/>' +
+      '<line class="gate-pin" x1="60" y1="27" x2="90" y2="27"/><circle class="gate-pin-dot" cx="90" cy="27" r="2.5"/>',
+    NOT:
+      '<line class="gate-pin" x1="0" y1="27" x2="16" y2="27"/><circle class="gate-pin-dot" cx="0" cy="27" r="2.5"/>' +
+      '<path class="gate-body" fill="var(--color-canvas-bg)" d="M16,8 L16,46 L54,27 Z"/>' +
+      '<circle class="gate-bubble" cx="60" cy="27" r="6"/>' +
+      '<line class="gate-pin" x1="66" y1="27" x2="90" y2="27"/><circle class="gate-pin-dot" cx="90" cy="27" r="2.5"/>',
+    IN:
+      '<path class="gate-body" fill="var(--color-circuit-blue-soft)" d="M14,14 L60,14 L70,27 L60,40 L14,40 Z"/>' +
+      '<text x="37" y="31" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="currentColor">IN</text>' +
+      '<line class="gate-pin" x1="70" y1="27" x2="90" y2="27"/><circle class="gate-pin-dot" cx="90" cy="27" r="2.5"/>',
+    OUT:
+      '<line class="gate-pin" x1="0" y1="27" x2="14" y2="27"/><circle class="gate-pin-dot" cx="0" cy="27" r="2.5"/>' +
+      '<path class="gate-body" fill="var(--color-signal-soft)" d="M14,14 L60,14 L70,27 L60,40 L14,40 Z"/>' +
+      '<text x="37" y="31" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="currentColor">OUT</text>',
+    MUX21:
+      '<line class="gate-pin" x1="0" y1="10" x2="20" y2="10"/><circle class="gate-pin-dot" cx="0" cy="10" r="2.5"/>' +
+      '<line class="gate-pin" x1="0" y1="27" x2="20" y2="27"/><circle class="gate-pin-dot" cx="0" cy="27" r="2.5"/>' +
+      '<line class="gate-pin" x1="0" y1="44" x2="20" y2="44"/><circle class="gate-pin-dot" cx="0" cy="44" r="2.5"/>' +
+      '<rect class="gate-body" fill="var(--color-canvas-bg)" x="20" y="5" width="44" height="44" rx="3" stroke-dasharray="5 3"/>' +
+      '<text x="42" y="31" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" fill="currentColor">MUX</text>' +
+      '<line class="gate-pin" x1="64" y1="27" x2="90" y2="27"/><circle class="gate-pin-dot" cx="90" cy="27" r="2.5"/>'
+  };
+  const GATE_W = 90, GATE_H = 54;
+
+  function placeGateBlock(gate, x, y, id) {
+    const node = document.createElement('div');
+    node.className = 'ws-placed-gate';
+    node.dataset.gateType = gate;
+    node.innerHTML = '<svg viewBox="0 0 ' + GATE_W + ' ' + GATE_H + '" xmlns="http://www.w3.org/2000/svg">' +
+      (GATE_SVG[gate] || '') + '</svg>';
+    node.style.left = x + 'px';
+    node.style.top = y + 'px';
+    node.title = 'Drag to move · click to remove';
+    makeMovable(node, node, id, function () { removeBlock(id); });
+    return node;
+  }
+
+  function placeCodeBlock(x, y, id) {
+    const node = document.createElement('div');
+    node.className = 'ws-code-block';
+    node.style.left = x + 'px';
+    node.style.top = y + 'px';
+    node.innerHTML =
+      '<div class="ws-code-header"><span>code · drag to move</span><span class="ws-code-remove">✕</span></div>' +
+      '<div class="ws-code-body"><div class="ws-code-gutter">1</div>' +
+      '<div class="ws-code-editable" contenteditable="true" spellcheck="false">// write code here</div></div>';
+
+    node.querySelector('.ws-code-remove').addEventListener('click', function (e) {
+      e.stopPropagation();
+      removeBlock(id);
+    });
+
+    const editable = node.querySelector('.ws-code-editable');
+    const gutter = node.querySelector('.ws-code-gutter');
+    editable.addEventListener('input', function () {
+      const lines = editable.innerText.split('\n').length;
+      let nums = '';
+      for (let i = 1; i <= lines; i++) nums += i + '\n';
+      gutter.textContent = nums.trim();
+    });
+    editable.addEventListener('mousedown', function (e) { e.stopPropagation(); });
+
+    makeMovable(node, node.querySelector('.ws-code-header'), id);
+    return node;
+  }
+
+  // dragstart from the palette
+  document.querySelectorAll('.ws-gate').forEach(function (el) {
+    el.addEventListener('dragstart', function (e) {
+      e.dataTransfer.setData('text/gate', el.dataset.gate);
+      e.dataTransfer.effectAllowed = 'copy';
+    });
+  });
+
+  surface.addEventListener('dragover', function (e) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  });
+
+  surface.addEventListener('drop', function (e) {
+    e.preventDefault();
+    const gate = e.dataTransfer.getData('text/gate');
+    if (!gate) return;
+
+    const rect = surface.getBoundingClientRect();
+    let x = snap(e.clientX - rect.left - (gate === 'CODE' ? 100 : GATE_W / 2));
+    let y = snap(e.clientY - rect.top - (gate === 'CODE' ? 50 : GATE_H / 2));
+    const rightReserve = 48; // clears the wire-tools rail on the right edge
+    x = Math.max(4, Math.min(x, rect.width - rightReserve - (gate === 'CODE' ? 204 : GATE_W + 4)));
+    y = Math.max(4, Math.min(y, rect.height - (gate === 'CODE' ? 100 : GATE_H + 4)));
+
+    const id = nextId++;
+    const node = gate === 'CODE' ? placeCodeBlock(x, y, id) : placeGateBlock(gate, x, y, id);
+    surface.appendChild(node);
+    blocks.push({ id: id, type: gate, el: node, rotation: 0 });
+    setActive(id);
+    refreshAll();
+  });
+
+  clearBtn.addEventListener('click', function () {
+    blocks.forEach(function (b) { b.el.remove(); });
+    blocks = [];
+    refreshAll();
+  });
+
+  // rotate / duplicate / align — act on the active block (or all blocks, for align)
+  document.getElementById('tool-rotate').addEventListener('click', function () {
+    const b = blocks.find(function (x) { return x.id === activeBlockId; });
+    if (!b || b.type === 'CODE') return; // rotating an editable code block would flip the text
+    b.rotation = (b.rotation + 90) % 360;
+    b.el.style.transform = 'rotate(' + b.rotation + 'deg)';
+  });
+
+  document.getElementById('tool-duplicate').addEventListener('click', function () {
+    const b = blocks.find(function (x) { return x.id === activeBlockId; });
+    if (!b) return;
+    const x = snap((parseFloat(b.el.style.left) || 0) + GRID);
+    const y = snap((parseFloat(b.el.style.top) || 0) + GRID);
+    const id = nextId++;
+    const node = b.type === 'CODE' ? placeCodeBlock(x, y, id) : placeGateBlock(b.type, x, y, id);
+    surface.appendChild(node);
+    blocks.push({ id: id, type: b.type, el: node, rotation: 0 });
+    setActive(id);
+    refreshAll();
+  });
+
+  document.getElementById('tool-align').addEventListener('click', function () {
+    blocks.forEach(function (b) {
+      b.el.style.left = snap(parseFloat(b.el.style.left) || 0) + 'px';
+      b.el.style.top = snap(parseFloat(b.el.style.top) || 0) + 'px';
+    });
+  });
+
+
+  const panels = {
+    console: document.getElementById('ws-panel-console'),
+    wave: document.getElementById('ws-panel-wave'),
+    outline: document.getElementById('ws-panel-outline')
+  };
+  const toolButtons = {
+    console: document.getElementById('tool-console'),
+    wave: document.getElementById('tool-wave'),
+    outline: document.getElementById('tool-outline')
+  };
+  Object.keys(toolButtons).forEach(function (key) {
+    toolButtons[key].addEventListener('click', function () {
+      const isOpen = panels[key].classList.contains('open');
+      Object.keys(panels).forEach(function (k) {
+        panels[k].classList.remove('open');
+        toolButtons[k].classList.remove('active');
+      });
+      if (!isOpen) {
+        panels[key].classList.add('open');
+        toolButtons[key].classList.add('active');
+      }
+    });
+  });
+
+  // wire-tools rail — mutually exclusive mode selection (like the bottom
+  // dock panels). No real wiring logic yet: this is the mode indicator
+  // for when pin-to-pin connection lands.
+  const wireTools = ['wt-select', 'wt-wire', 'wt-join', 'wt-erase']
+    .map(function (id) { return document.getElementById(id); });
+  wireTools.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const wasActive = btn.classList.contains('active');
+      wireTools.forEach(function (b) { b.classList.remove('active'); });
+      if (!wasActive) btn.classList.add('active');
+    });
+  });
+
+  refreshAll();
+})();
+</script>
+
+</body>
+</html>
